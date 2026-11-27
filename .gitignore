@@ -1,0 +1,33 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Secretos y configuración local
+.env
+.env.local
+.env.*.local
+
+# Base de datos, índice vectorial y resultados de evaluación
+*.db
+*.db-wal
+*.db-shm
+data/chroma/
+chroma/
+resultados*.csv
+n3.csv
+
+# Sistema operativo / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,84 @@
+[
+  {
+    "id": "ej01",
+    "title": "Suma de dos números",
+    "statement": "Escribe una función `suma(a, b)` que reciba dos números y devuelva su suma.",
+    "reference_solutions": [
+      "def suma(a, b):\n    return a + b"
+    ]
+  },
+  {
+    "id": "ej02",
+    "title": "Par o impar",
+    "statement": "Escribe una función `es_par(n)` que devuelva True si el entero n es par y False si es impar.",
+    "reference_solutions": [
+      "def es_par(n):\n    return n % 2 == 0"
+    ]
+  },
+  {
+    "id": "ej03",
+    "title": "Máximo de tres números",
+    "statement": "Escribe una función `maximo(a, b, c)` que devuelva el mayor de tres números sin usar la función max().",
+    "reference_solutions": [
+      "def maximo(a, b, c):\n    mayor = a\n    if b > mayor:\n        mayor = b\n    if c > mayor:\n        mayor = c\n    return mayor"
+    ]
+  },
+  {
+    "id": "ej04",
+    "title": "Suma de 1 hasta n",
+    "statement": "Escribe una función `suma_hasta(n)` que devuelva la suma de los enteros desde 1 hasta n (inclusive).",
+    "reference_solutions": [
+      "def suma_hasta(n):\n    total = 0\n    for i in range(1, n + 1):\n        total += i\n    return total",
+      "def suma_hasta(n):\n    return n * (n + 1) // 2"
+    ]
+  },
+  {
+    "id": "ej05",
+    "title": "Contar vocales",
+    "statement": "Escribe una función `contar_vocales(texto)` que devuelva cuántas vocales (a, e, i, o, u, sin importar mayúsculas) tiene el texto.",
+    "reference_solutions": [
+      "def contar_vocales(texto):\n    cuenta = 0\n    for letra in texto.lower():\n        if letra in 'aeiou':\n            cuenta += 1\n    return cuenta"
+    ]
+  },
+  {
+    "id": "ej06",
+    "title": "Factorial",
+    "statement": "Escribe una función `factorial(n)` que devuelva n! para un entero n >= 0 (con 0! = 1).",
+    "reference_solutions": [
+      "def factorial(n):\n    resultado = 1\n    for i in range(2, n + 1):\n        resultado *= i\n    return resultado",
+      "def factorial(n):\n    if n <= 1:\n        return 1\n    return n * factorial(n - 1)"
+    ]
+  },
+  {
+    "id": "ej07",
+    "title": "Invertir una cadena",
+    "statement": "Escribe una función `invertir(texto)` que devuelva el texto al revés, sin usar texto[::-1].",
+    "reference_solutions": [
+      "def invertir(texto):\n    resultado = ''\n    for letra in texto:\n        resultado = letra + resultado\n    return resultado"
+    ]
+  },
+  {
+    "id": "ej08",
+    "title": "Promedio de una lista",
+    "statement": "Escribe una función `promedio(numeros)` que devuelva el promedio de una lista de números; si la lista está vacía, devuelve 0.",
+    "reference_solutions": [
+      "def promedio(numeros):\n    if len(numeros) == 0:\n        return 0\n    return sum(numeros) / len(numeros)"
+    ]
+  },
+  {
+    "id": "ej09",
+    "title": "Número primo",
+    "statement": "Escribe una función `es_primo(n)` que devuelva True si el entero n >= 2 es primo y False en caso contrario.",
+    "reference_solutions": [
+      "def es_primo(n):\n    if n < 2:\n        return False\n    for d in range(2, int(n ** 0.5) + 1):\n        if n % d == 0:\n            return False\n    return True"
+    ]
+  },
+  {
+    "id": "ej10",
+    "title": "FizzBuzz",
+    "statement": "Escribe una función `fizzbuzz(n)` que devuelva una lista con los números de 1 a n, reemplazando los múltiplos de 3 por 'Fizz', los de 5 por 'Buzz' y los de ambos por 'FizzBuzz'.",
+    "reference_solutions": [
+      "def fizzbuzz(n):\n    salida = []\n    for i in range(1, n + 1):\n        if i % 15 == 0:\n            salida.append('FizzBuzz')\n        elif i % 3 == 0:\n            salida.append('Fizz')\n        elif i % 5 == 0:\n            salida.append('Buzz')\n        else:\n            salida.append(i)\n    return salida"
+    ]
+  }
+]

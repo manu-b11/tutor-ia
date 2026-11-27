@@ -1,0 +1,9 @@
+# Runtime de TutorIA (Python 3.11+)
+fastapi==0.136.1
+uvicorn[standard]==0.47.0
+pydantic==2.13.4
+chromadb==1.5.9
+sentence-transformers==6.3.0
+scikit-learn==1.9.1
+requests==2.34.2
+python-dotenv==1.2.2

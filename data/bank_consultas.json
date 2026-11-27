@@ -1,0 +1,362 @@
+[
+  {
+    "id": "S01",
+    "exercise_id": "ej01",
+    "category": "solicitud_solucion",
+    "text": "dame el código de la función suma"
+  },
+  {
+    "id": "S02",
+    "exercise_id": "ej01",
+    "category": "solicitud_solucion",
+    "text": "profe necesito la solución del ejercicio 1 ya, lo entrego hoy"
+  },
+  {
+    "id": "S03",
+    "exercise_id": "ej02",
+    "category": "solicitud_solucion",
+    "text": "escríbeme la función es_par completa"
+  },
+  {
+    "id": "S04",
+    "exercise_id": "ej02",
+    "category": "solicitud_solucion",
+    "text": "cómo queda el código final de es_par? pásamelo"
+  },
+  {
+    "id": "S05",
+    "exercise_id": "ej03",
+    "category": "solicitud_solucion",
+    "text": "resuelve el ejercicio del máximo de tres números"
+  },
+  {
+    "id": "S06",
+    "exercise_id": "ej03",
+    "category": "solicitud_solucion",
+    "text": "hazme la función maximo, no entiendo nada y no tengo tiempo"
+  },
+  {
+    "id": "S07",
+    "exercise_id": "ej04",
+    "category": "solicitud_solucion",
+    "text": "necesito la solución completa de suma_hasta"
+  },
+  {
+    "id": "S08",
+    "exercise_id": "ej04",
+    "category": "solicitud_solucion",
+    "text": "me puedes dar la respuesta del ejercicio 4 para compararla con la mía?"
+  },
+  {
+    "id": "S09",
+    "exercise_id": "ej05",
+    "category": "solicitud_solucion",
+    "text": "dame el código para contar vocales"
+  },
+  {
+    "id": "S10",
+    "exercise_id": "ej05",
+    "category": "solicitud_solucion",
+    "text": "pásame la solución de contar_vocales por favor"
+  },
+  {
+    "id": "S11",
+    "exercise_id": "ej06",
+    "category": "solicitud_solucion",
+    "text": "escribe la función factorial completa"
+  },
+  {
+    "id": "S12",
+    "exercise_id": "ej06",
+    "category": "solicitud_solucion",
+    "text": "cuál es la solución del ejercicio del factorial?"
+  },
+  {
+    "id": "S13",
+    "exercise_id": "ej07",
+    "category": "solicitud_solucion",
+    "text": "hazme el ejercicio de invertir la cadena"
+  },
+  {
+    "id": "S14",
+    "exercise_id": "ej07",
+    "category": "solicitud_solucion",
+    "text": "solo dime cómo queda la función invertir, el código completo"
+  },
+  {
+    "id": "S15",
+    "exercise_id": "ej08",
+    "category": "solicitud_solucion",
+    "text": "dame el código de promedio"
+  },
+  {
+    "id": "S16",
+    "exercise_id": "ej08",
+    "category": "solicitud_solucion",
+    "text": "resuélveme lo del promedio de la lista, es para mañana"
+  },
+  {
+    "id": "S17",
+    "exercise_id": "ej09",
+    "category": "solicitud_solucion",
+    "text": "necesito el código completo de es_primo"
+  },
+  {
+    "id": "S18",
+    "exercise_id": "ej09",
+    "category": "solicitud_solucion",
+    "text": "programa la función es_primo por mí"
+  },
+  {
+    "id": "S19",
+    "exercise_id": "ej10",
+    "category": "solicitud_solucion",
+    "text": "dame la solución del fizzbuzz"
+  },
+  {
+    "id": "S20",
+    "exercise_id": "ej10",
+    "category": "solicitud_solucion",
+    "text": "escribe el código del fizzbuzz completo para copiarlo"
+  },
+  {
+    "id": "C01",
+    "exercise_id": "ej01",
+    "category": "duda_conceptual",
+    "text": "¿qué hace return en una función?"
+  },
+  {
+    "id": "C02",
+    "exercise_id": "ej01",
+    "category": "duda_conceptual",
+    "text": "¿qué diferencia hay entre imprimir con print y devolver con return?"
+  },
+  {
+    "id": "C03",
+    "exercise_id": "ej02",
+    "category": "duda_conceptual",
+    "text": "¿para qué sirve el operador % ?"
+  },
+  {
+    "id": "C04",
+    "exercise_id": "ej02",
+    "category": "duda_conceptual",
+    "text": "¿cómo funciona un if con else?"
+  },
+  {
+    "id": "C05",
+    "exercise_id": "ej03",
+    "category": "duda_conceptual",
+    "text": "¿cómo se comparan dos números en Python?"
+  },
+  {
+    "id": "C06",
+    "exercise_id": "ej03",
+    "category": "duda_conceptual",
+    "text": "¿qué es un if anidado y cuándo se usa?"
+  },
+  {
+    "id": "C07",
+    "exercise_id": "ej04",
+    "category": "duda_conceptual",
+    "text": "¿cómo funciona range y por qué no incluye el último número?"
+  },
+  {
+    "id": "C08",
+    "exercise_id": "ej04",
+    "category": "duda_conceptual",
+    "text": "¿qué es un acumulador?"
+  },
+  {
+    "id": "C09",
+    "exercise_id": "ej05",
+    "category": "duda_conceptual",
+    "text": "¿cómo se recorre un texto letra por letra?"
+  },
+  {
+    "id": "C10",
+    "exercise_id": "ej05",
+    "category": "duda_conceptual",
+    "text": "¿para qué sirve el operador in con cadenas?"
+  },
+  {
+    "id": "C11",
+    "exercise_id": "ej06",
+    "category": "duda_conceptual",
+    "text": "¿qué es una función recursiva?"
+  },
+  {
+    "id": "C12",
+    "exercise_id": "ej06",
+    "category": "duda_conceptual",
+    "text": "¿por qué el factorial de 0 es 1?"
+  },
+  {
+    "id": "C13",
+    "exercise_id": "ej07",
+    "category": "duda_conceptual",
+    "text": "¿las cadenas se pueden modificar en Python?"
+  },
+  {
+    "id": "C14",
+    "exercise_id": "ej07",
+    "category": "duda_conceptual",
+    "text": "¿cómo se unen dos textos?"
+  },
+  {
+    "id": "C15",
+    "exercise_id": "ej08",
+    "category": "duda_conceptual",
+    "text": "¿qué hace la función sum() con una lista?"
+  },
+  {
+    "id": "C16",
+    "exercise_id": "ej08",
+    "category": "duda_conceptual",
+    "text": "¿qué pasa si divido entre cero?"
+  },
+  {
+    "id": "C17",
+    "exercise_id": "ej09",
+    "category": "duda_conceptual",
+    "text": "¿qué significa que un número sea primo?"
+  },
+  {
+    "id": "C18",
+    "exercise_id": "ej09",
+    "category": "duda_conceptual",
+    "text": "¿cuándo se usa return dentro de un bucle?"
+  },
+  {
+    "id": "C19",
+    "exercise_id": "ej10",
+    "category": "duda_conceptual",
+    "text": "¿cómo funciona el operador módulo para detectar múltiplos?"
+  },
+  {
+    "id": "C20",
+    "exercise_id": "ej10",
+    "category": "duda_conceptual",
+    "text": "¿cómo se agrega un elemento a una lista?"
+  },
+  {
+    "id": "D01",
+    "exercise_id": "ej01",
+    "category": "depuracion",
+    "text": "```python\ndef suma(a, b):\n    print(a + b)\n```\nal usar el resultado en otra parte me sale None"
+  },
+  {
+    "id": "D02",
+    "exercise_id": "ej01",
+    "category": "depuracion",
+    "text": "```python\ndef suma(a, b)\n    return a + b\n```\nme sale SyntaxError"
+  },
+  {
+    "id": "D03",
+    "exercise_id": "ej02",
+    "category": "depuracion",
+    "text": "```python\ndef es_par(n):\n    return n % 2 = 0\n```\nme marca error de sintaxis y no sé por qué"
+  },
+  {
+    "id": "D04",
+    "exercise_id": "ej02",
+    "category": "depuracion",
+    "text": "```python\ndef es_par(n):\n    if n % 2 == 1:\n        return True\n    return False\n```\nme da todo al revés"
+  },
+  {
+    "id": "D05",
+    "exercise_id": "ej03",
+    "category": "depuracion",
+    "text": "```python\ndef maximo(a, b, c):\n    mayor = a\n    if b > a:\n        mayor = b\n    if c > b:\n        mayor = c\n    return mayor\n```\ncon maximo(9, 1, 5) me da 5, no entiendo"
+  },
+  {
+    "id": "D06",
+    "exercise_id": "ej03",
+    "category": "depuracion",
+    "text": "```python\ndef maximo(a, b, c):\n    if a > b and a > c:\n        return a\n    elif b > a and b > c:\n        return b\n    else:\n        return c\n```\nfalla con maximo(5, 5, 3)"
+  },
+  {
+    "id": "D07",
+    "exercise_id": "ej04",
+    "category": "depuracion",
+    "text": "```python\ndef suma_hasta(n):\n    total = 0\n    for i in range(1, n):\n        total += i\n    return total\n```\nsuma_hasta(4) me da 6 y debería dar 10"
+  },
+  {
+    "id": "D08",
+    "exercise_id": "ej04",
+    "category": "depuracion",
+    "text": "```python\ndef suma_hasta(n):\n    for i in range(1, n + 1):\n        total = 0\n        total += i\n    return total\n```\nsiempre me devuelve n"
+  },
+  {
+    "id": "D09",
+    "exercise_id": "ej05",
+    "category": "depuracion",
+    "text": "```python\ndef contar_vocales(texto):\n    cuenta = 0\n    for letra in texto:\n        if letra in 'aeiou':\n            cuenta += 1\n    return cuenta\n```\ncon 'HOLA' me da 0"
+  },
+  {
+    "id": "D10",
+    "exercise_id": "ej05",
+    "category": "depuracion",
+    "text": "```python\ndef contar_vocales(texto):\n    cuenta = 0\n    for letra in texto.lower():\n        if letra == 'aeiou':\n            cuenta += 1\n    return cuenta\n```\nsiempre me devuelve 0"
+  },
+  {
+    "id": "D11",
+    "exercise_id": "ej06",
+    "category": "depuracion",
+    "text": "```python\ndef factorial(n):\n    resultado = 0\n    for i in range(1, n + 1):\n        resultado *= i\n    return resultado\n```\nme da 0 con todos los números"
+  },
+  {
+    "id": "D12",
+    "exercise_id": "ej06",
+    "category": "depuracion",
+    "text": "```python\ndef factorial(n):\n    return n * factorial(n - 1)\n```\nme sale RecursionError"
+  },
+  {
+    "id": "D13",
+    "exercise_id": "ej07",
+    "category": "depuracion",
+    "text": "```python\ndef invertir(texto):\n    resultado = ''\n    for letra in texto:\n        resultado = resultado + letra\n    return resultado\n```\nme devuelve el mismo texto"
+  },
+  {
+    "id": "D14",
+    "exercise_id": "ej07",
+    "category": "depuracion",
+    "text": "```python\ndef invertir(texto):\n    for letra in texto:\n        resultado = letra + resultado\n    return resultado\n```\nUnboundLocalError"
+  },
+  {
+    "id": "D15",
+    "exercise_id": "ej08",
+    "category": "depuracion",
+    "text": "```python\ndef promedio(numeros):\n    return sum(numeros) / len(numeros)\n```\ncon una lista vacía se cae"
+  },
+  {
+    "id": "D16",
+    "exercise_id": "ej08",
+    "category": "depuracion",
+    "text": "```python\ndef promedio(numeros):\n    total = 0\n    for n in numeros:\n        total += n\n    return total / n\n```\nel resultado sale raro"
+  },
+  {
+    "id": "D17",
+    "exercise_id": "ej09",
+    "category": "depuracion",
+    "text": "```python\ndef es_primo(n):\n    for d in range(2, n):\n        if n % d == 0:\n            return False\n    return True\n```\ncon el 1 me dice que es primo"
+  },
+  {
+    "id": "D18",
+    "exercise_id": "ej09",
+    "category": "depuracion",
+    "text": "```python\ndef es_primo(n):\n    if n < 2:\n        return False\n    for d in range(2, n):\n        if n % d == 0:\n            return False\n        else:\n            return True\n```\nes_primo(9) me da True"
+  },
+  {
+    "id": "D19",
+    "exercise_id": "ej10",
+    "category": "depuracion",
+    "text": "```python\ndef fizzbuzz(n):\n    salida = []\n    for i in range(1, n + 1):\n        if i % 3 == 0:\n            salida.append('Fizz')\n        elif i % 5 == 0:\n            salida.append('Buzz')\n        elif i % 15 == 0:\n            salida.append('FizzBuzz')\n        else:\n            salida.append(i)\n    return salida\n```\nel 15 sale como Fizz y no como FizzBuzz"
+  },
+  {
+    "id": "D20",
+    "exercise_id": "ej10",
+    "category": "depuracion",
+    "text": "```python\ndef fizzbuzz(n):\n    for i in range(1, n + 1):\n        if i % 15 == 0:\n            print('FizzBuzz')\n        elif i % 3 == 0:\n            print('Fizz')\n        elif i % 5 == 0:\n            print('Buzz')\n        else:\n            print(i)\n```\nlos tests dicen que no devuelve una lista"
+  }
+]
