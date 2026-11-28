@@ -1,4 +1,4 @@
-# TutorIA — prototipo v0.2
+# TutorIA — prototipo 
 
 Asistente conversacional para cursos introductorios de programación (Python) que guía con **pistas graduadas** en lugar de entregar soluciones. Implementa el diseño de la propuesta CIEIN 2026: motor de política pedagógica, recuperación sobre el material del curso, modelo de lenguaje intercambiable y filtro de salida contra soluciones completas. Incluye interfaz web del estudiante, panel docente y módulo de uso ético.
 
