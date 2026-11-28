@@ -17,12 +17,12 @@ services:
       - key: TUTORIA_REQUIRE_ONBOARDING
         value: "false"
       - key: TUTORIA_LLM
-        value: mock
+        value: openai_compat
       - key: TUTORIA_LLM_BASE_URL
-        sync: false
+        value: https://api.groq.com/openai/v1
       - key: TUTORIA_LLM_MODEL
-        sync: false
+        value: qwen/qwen3.8-27b
       - key: TUTORIA_LLM_API_KEY
         sync: false
       - key: TUTORIA_METACOGNITION
-        value: "0"
+        value: "1"
