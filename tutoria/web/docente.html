@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TutorIA · Panel docente</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%231f4e8c%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-size=%2216%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22Arial%22 font-weight=%22bold%22%3ET%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Tutor<span>IA</span> · Panel docente</div>
+    <div class="spacer"></div>
+    <span class="who" id="updated"></span>
+    <button class="btn-ghost" id="refresh" type="button">Actualizar</button>
+  </header>
+
+  <main class="container">
+    <section id="token-box" class="card hidden">
+      <h2>Acceso del docente</h2>
+      <form id="token-form">
+        <label for="token">Clave del panel</label>
+        <input type="password" id="token" autocomplete="current-password">
+        <p class="small muted">Es la clave definida en TUTORIA_TEACHER_TOKEN.</p>
+        <button class="btn-primary" type="submit">Entrar</button>
+        <p class="error hidden" id="token-error">Clave incorrecta.</p>
+      </form>
+    </section>
+
+    <section id="dashboard" class="hidden">
+      <p class="small muted">Datos agregados del grupo. Los estudiantes aparecen seudonimizados y no se muestran identificadores.</p>
+      <div class="kpis" id="kpis"></div>
+
+      <div class="grid-2" style="margin-top:12px">
+        <div class="card">
+          <h2>Niveles de pista usados</h2>
+          <div class="levels" id="levels"></div>
+        </div>
+        <div class="card">
+          <h2>Temas que necesitan refuerzo</h2>
+          <p class="small muted">Estudiantes con errores conceptuales pendientes o bloqueados en N3 por tema.</p>
+          <div class="table-wrap"><table id="concepts"></table></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h2>Errores conceptuales más frecuentes</h2>
+        <div class="table-wrap"><table id="misconceptions"></table></div>
+      </div>
+
+      <div class="card">
+        <h2>Actividad por ejercicio</h2>
+        <div class="table-wrap"><table id="exercises"></table></div>
+      </div>
+
+      <div class="card">
+        <h2>Dudas recientes</h2>
+        <p class="small muted">Últimas consultas conceptuales y de depuración, sin datos del estudiante.</p>
+        <div id="doubts"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="docente.js"></script>
+</body>
+</html>

@@ -11,7 +11,7 @@ class PolicyEngine:
     """Reglas:
     - solicitud de solución o depuración: el nivel sube un paso por consulta (N0 → N1 → N2 → N3) y cuenta como intento.
     - duda conceptual: siempre N1 y no cuenta como intento.
-    - otra: no se llama al modelo y no cuenta como intento.
+    - otra, cierre o reflexión: no se llama al modelo y no cuenta como intento.
     - después de N3, si el estudiante sigue pidiendo ayuda, se sugiere acudir al docente o monitor.
     """
 
@@ -19,7 +19,7 @@ class PolicyEngine:
         self.store = store
 
     def decide(self, student: str, exercise: str, intent: Intent) -> Decision:
-        if intent is Intent.OTRA:
+        if intent in (Intent.OTRA, Intent.CIERRE, Intent.REFLEXION):
             return Decision(intent, None, counts_as_attempt=False)
         if intent is Intent.CONCEPTUAL:
             return Decision(intent, Level.N1, counts_as_attempt=False)

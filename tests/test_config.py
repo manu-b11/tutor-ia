@@ -95,7 +95,21 @@ def test_production_rejects_default_salt():
 
 
 def test_production_accepts_custom_salt():
-    Settings(environment="production", pseudonym_salt="sal-larga-y-secreta").validate()
+    Settings(environment="production", pseudonym_salt="sal-larga-y-secreta",
+             teacher_token="clave-del-docente").validate()
+
+
+def test_production_requires_teacher_token():
+    with pytest.raises(ValueError, match="TUTORIA_TEACHER_TOKEN"):
+        Settings(environment="production", pseudonym_salt="sal-larga-y-secreta").validate()
+
+
+def test_require_onboarding_reads_boolean_env(monkeypatch):
+    monkeypatch.setenv("TUTORIA_REQUIRE_ONBOARDING", "true")
+    assert Settings().require_onboarding is True
+    monkeypatch.setenv("TUTORIA_REQUIRE_ONBOARDING", "quizás")
+    with pytest.raises(ValueError, match="TUTORIA_REQUIRE_ONBOARDING"):
+        Settings()
 
 
 @pytest.mark.parametrize("kwargs", [

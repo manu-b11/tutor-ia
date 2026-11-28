@@ -17,12 +17,10 @@ env/
 .env.local
 .env.*.local
 
-# Base de datos, índice vectorial y resultados de evaluación
+# Base de datos y resultados de evaluación
 *.db
 *.db-wal
 *.db-shm
-data/chroma/
-chroma/
 resultados*.csv
 n3.csv
 

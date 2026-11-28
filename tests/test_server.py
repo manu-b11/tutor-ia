@@ -47,3 +47,15 @@ def test_unknown_exercise_404_and_unknown_route_404(base_url):
     r = requests.post(f"{base_url}/chat", json={"student_id": "a", "exercise_id": "ej99", "message": "hola"})
     assert r.status_code == 404
     assert requests.get(f"{base_url}/nada").status_code == 404
+
+
+def test_onboarding_progress_and_dashboard_routes(base_url):
+    from tutoria import ethics
+    answers = {q["id"]: q["answer"] for q in ethics.ONBOARDING["quiz"]}
+    assert "quiz" in requests.get(f"{base_url}/onboarding").json()
+    assert requests.post(f"{base_url}/onboarding", json={"student_id": "ana", "answers": answers}).json()["passed"]
+    assert requests.get(f"{base_url}/onboarding/status", params={"student_id": "ana"}).json()["completed"]
+    assert requests.get(f"{base_url}/progress", params={"student_id": "ana"}).json()["totals"]["exercises"] == 10
+    assert requests.get(f"{base_url}/progress").status_code == 400
+    assert requests.get(f"{base_url}/teacher/dashboard").json()["totals"]["onboarding_completed"] == 1
+    assert requests.post(f"{base_url}/onboarding", json={"student_id": "ana"}).status_code == 400

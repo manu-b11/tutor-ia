@@ -51,9 +51,23 @@ _CONCEPT = _compile([
     r"\bconcepto\b",
     r"\bpor que\b",
     r"\bno entiendo (que|como|el concepto)\b",
+    r"\bcomo (lo |la )?(hago|resuelvo|empiezo|escribo|programo|planteo)\b",
+    r"\bpor donde (empiezo|comienzo|arranco)\b",
+    r"\bno se (como|por donde|que hacer)\b",
 ])
 
-LABELS = {i.value: i for i in Intent}
+# El estudiante avisa que ya resolvió el ejercicio: se abre la reflexión de cierre.
+_CLOSURE = _compile([
+    r"\bya (me |le )?(funciono|funciona|corrio|corre|salio|quedo)\b",
+    r"\bya (me )?(da|dio|sale) (bien|correcto|el resultado correcto)\b",
+    r"\bya (lo |la )?(resolvi|logre|solucione|termine|entendi y lo hice)\b",
+    r"\blo (logre|resolvi|solucione)\b",
+    r"\bya (esta|quedo) (listo|resuelto|bien)\b",
+    r"\b(me salio|funciono)\b.*\bgracias\b",
+    r"\bya pase (todas )?las pruebas\b",
+])
+
+LABELS = {i.value: i for i in Intent if i is not Intent.REFLEXION}
 
 CLASSIFIER_SYSTEM = (
     "CLASIFICADOR. Clasifica el mensaje de un estudiante de programación en UNA de estas etiquetas: "
@@ -69,6 +83,8 @@ def classify_by_rules(text: str) -> Intent | None:
         return Intent.SOLUCION
     if any(p.search(text) for p in _CODE_HINT) or any(p.search(t) for p in _DEBUG_WORDS):
         return Intent.DEPURACION
+    if any(p.search(t) for p in _CLOSURE):
+        return Intent.CIERRE
     if any(p.search(t) for p in _CONCEPT):
         return Intent.CONCEPTUAL
     return None

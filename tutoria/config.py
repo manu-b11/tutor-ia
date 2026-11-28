@@ -13,6 +13,8 @@ Variables principales:
     TUTORIA_SALT                sal para seudonimizar estudiantes (RNF2)
     TUTORIA_EXERCISES           ruta del banco de ejercicios
     TUTORIA_MATERIAL_DIR        directorio del material del curso
+    TUTORIA_REQUIRE_ONBOARDING  exige el módulo de uso ético antes del chat (RNF5)
+    TUTORIA_TEACHER_TOKEN       clave del panel docente (obligatoria en producción)
 
 RAG (ChromaDB):
     TUTORIA_RETRIEVER           chroma (principal) | tfidf (compatibilidad temporal)
@@ -61,6 +63,18 @@ def _env_float(name: str, default: float) -> float:
         return float(value)
     except ValueError as exc:
         raise ValueError(f"{name} debe ser un número, se recibió {value!r}") from exc
+
+
+def _env_bool(name: str, default: bool) -> bool:
+    value = os.getenv(name)
+    if value is None or not value.strip():
+        return default
+    lowered = value.strip().lower()
+    if lowered in {"1", "true", "si", "sí", "yes", "on"}:
+        return True
+    if lowered in {"0", "false", "no", "off"}:
+        return False
+    raise ValueError(f"{name} debe ser true o false, se recibió {value!r}")
 
 
 def _env_path(name: str, default: Path) -> Path:
@@ -150,6 +164,10 @@ class Settings:
         default_factory=lambda: _env_path("TUTORIA_MATERIAL_DIR", ROOT / "data" / "material")
     )
 
+    # Módulo de uso ético (RNF5) y acceso al panel docente (RF5)
+    require_onboarding: bool = field(default_factory=lambda: _env_bool("TUTORIA_REQUIRE_ONBOARDING", False))
+    teacher_token: str = field(default_factory=lambda: _env_str("TUTORIA_TEACHER_TOKEN", ""))
+
     # Privacidad (RNF2): sal para seudonimizar identificadores. Cámbiala en despliegue.
     pseudonym_salt: str = field(default_factory=lambda: _env_str("TUTORIA_SALT", DEFAULT_SALT))
 
@@ -217,4 +235,8 @@ class Settings:
             raise ValueError(
                 "En producción debes definir TUTORIA_SALT con un valor propio y secreto; "
                 "la sal por defecto permite reidentificar estudiantes."
+            )
+        if self.is_production and not self.teacher_token:
+            raise ValueError(
+                "En producción debes definir TUTORIA_TEACHER_TOKEN para proteger el panel docente."
             )

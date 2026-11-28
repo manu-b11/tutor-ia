@@ -8,6 +8,8 @@ class Intent(str, Enum):
     SOLUCION = "solicitud_solucion"
     CONCEPTUAL = "duda_conceptual"
     DEPURACION = "depuracion"
+    CIERRE = "cierre"            # el estudiante dice que ya resolvió el ejercicio
+    REFLEXION = "reflexion"      # respuesta del estudiante a las preguntas de cierre (no la asigna el clasificador)
     OTRA = "otra"
 
 
@@ -38,6 +40,7 @@ class Exercise:
     title: str
     statement: str
     reference_solutions: list[str]
+    concepts: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -49,3 +52,5 @@ class TutorReply:
     suggest_teacher: bool = False
     regenerations: int = 0
     used_template: bool = False
+    misconceptions: list[dict] = field(default_factory=list)   # errores conceptuales detectados en el código
+    explanation: str = ""

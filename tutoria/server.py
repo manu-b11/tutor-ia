@@ -2,18 +2,24 @@
 
     GET  /health
     GET  /exercises
-    POST /chat             {"student_id": "...", "exercise_id": "ej01", "message": "..."}
-    GET  /teacher/summary  [?exercise_id=ej01]
+    POST /chat               {"student_id": "...", "exercise_id": "ej01", "message": "..."}
+    GET  /onboarding         módulo de uso ético;  POST /onboarding {"student_id", "answers"}
+    GET  /onboarding/status  ?student_id=...
+    GET  /progress           ?student_id=...
+    GET  /teacher/summary    [?exercise_id=ej01]   (X-Teacher-Token si hay clave)
+    GET  /teacher/dashboard  (X-Teacher-Token si hay clave)
 
-Para producción se puede usar `api_fastapi.py`, que expone lo mismo sobre FastAPI.
+Para producción y para la interfaz web se usa `api_fastapi.py`, que expone lo mismo sobre FastAPI.
 """
 from __future__ import annotations
 
+import hmac
 import json
 from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+from . import ethics
 from .factory import build_service
 from .service import TutorService, UnknownExercise
 
@@ -35,23 +41,63 @@ def make_handler(service: TutorService):
             self.send_response(204)
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Teacher-Token")
             self.end_headers()
+
+        def _teacher_ok(self) -> bool:
+            expected = service.settings.teacher_token
+            return not expected or hmac.compare_digest(self.headers.get("X-Teacher-Token", ""), expected)
+
+        def _student_param(self, query: dict) -> str | None:
+            value = (query.get("student_id", [""])[0] or "").strip()
+            return value if 0 < len(value) <= 200 else None
 
         def do_GET(self):
             url = urlparse(self.path)
+            query = parse_qs(url.query)
             if url.path == "/health":
                 return self._send(200, {"status": "ok"})
             if url.path == "/exercises":
                 return self._send(200, [{"id": e.id, "title": e.title, "statement": e.statement}
                                         for e in service.exercises.values()])
-            if url.path == "/teacher/summary":
-                ex = parse_qs(url.query).get("exercise_id", [None])[0]
+            if url.path == "/onboarding":
+                return self._send(200, {**ethics.public_content(), "required": service.settings.require_onboarding})
+            if url.path in ("/onboarding/status", "/progress"):
+                student = self._student_param(query)
+                if student is None:
+                    return self._send(400, {"error": "se requiere student_id"})
+                if url.path == "/progress":
+                    return self._send(200, service.progress(student))
+                return self._send(200, {"completed": service.onboarding_done(student),
+                                        "required": service.settings.require_onboarding})
+            if url.path in ("/teacher/summary", "/teacher/dashboard"):
+                if not self._teacher_ok():
+                    return self._send(401, {"error": "clave del docente inválida o ausente"})
+                if url.path == "/teacher/dashboard":
+                    return self._send(200, service.dashboard())
+                ex = query.get("exercise_id", [None])[0]
                 return self._send(200, service.store.summary(ex))
             self._send(404, {"error": "ruta no encontrada"})
 
+        def _read_json(self):
+            length = int(self.headers.get("Content-Length", 0))
+            if length <= 0 or length > MAX_BODY:
+                raise ValueError("cuerpo vacío o demasiado grande")
+            return json.loads(self.rfile.read(length))
+
         def do_POST(self):
-            if urlparse(self.path).path != "/chat":
+            path = urlparse(self.path).path
+            if path == "/onboarding":
+                try:
+                    data = self._read_json()
+                    student, answers = data["student_id"], data["answers"]
+                    if not (isinstance(student, str) and student.strip() and isinstance(answers, dict)):
+                        raise ValueError
+                    answers = {str(k): int(v) for k, v in answers.items()}
+                except (json.JSONDecodeError, KeyError, ValueError, TypeError):
+                    return self._send(400, {"error": "se requieren student_id (texto) y answers (objeto)"})
+                return self._send(200, service.complete_onboarding(student, answers))
+            if path != "/chat":
                 return self._send(404, {"error": "ruta no encontrada"})
             try:
                 length = int(self.headers.get("Content-Length", 0))
@@ -63,6 +109,9 @@ def make_handler(service: TutorService):
                     raise ValueError
             except (json.JSONDecodeError, KeyError, ValueError, TypeError):
                 return self._send(400, {"error": "se requieren student_id, exercise_id y message (texto)"})
+            if service.settings.require_onboarding and not service.onboarding_done(student):
+                return self._send(403, {"error": "Antes de usar TutorIA completa el módulo de uso responsable.",
+                                        "code": "onboarding_required"})
             try:
                 reply = service.handle(student, exercise, message)
             except UnknownExercise:

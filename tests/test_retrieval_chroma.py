@@ -56,8 +56,8 @@ def test_chroma_indexes_chunks_and_preserves_metadata(chunks):
         assert retriever.count == len(chunks)
         hits = retriever.search("cómo funciona range en un for", k=3, min_score=0.0)
         assert hits
-        best, score = hits[0]
-        assert best.source == "03_bucles"
+        # Con el material ampliado (guías y rúbricas) la sección de bucles debe estar entre los primeros resultados.
+        best, score = next((chunk, sc) for chunk, sc in hits if chunk.source == "03_bucles")
         assert best.citation.startswith("03_bucles › ")
         assert best.path == "03_bucles.md"
         assert isinstance(best.chunk_index, int)
@@ -127,7 +127,7 @@ def test_chroma_integrates_with_tutor_service(chunks):
     try:
         reply = service.handle("ana", "ej04", "¿cómo funciona range en un for?")
         assert reply.sources
-        assert reply.sources[0].startswith("03_bucles")
+        assert any(source.startswith("03_bucles") for source in reply.sources)
         assert "Material del curso:" in reply.reply
     finally:
         service.close()

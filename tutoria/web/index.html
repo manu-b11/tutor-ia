@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TutorIA</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%231f4e8c%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-size=%2216%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22Arial%22 font-weight=%22bold%22%3ET%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Tutor<span>IA</span></div>
+    <div class="spacer"></div>
+    <div class="who" id="who"></div>
+    <button class="btn-ghost hidden" id="logout" type="button">Salir</button>
+  </header>
+
+  <main class="container">
+    <!-- 1. Ingreso -->
+    <section id="view-login" class="card hidden" aria-labelledby="login-title">
+      <h2 id="login-title">Bienvenido a TutorIA</h2>
+      <p class="muted">Un tutor de programación que te guía con preguntas y pistas, sin darte la solución.</p>
+      <form id="login-form">
+        <label for="student-id">Tu código de estudiante</label>
+        <input type="text" id="student-id" autocomplete="off" maxlength="200" required
+               placeholder="Por ejemplo: 2026123456">
+        <p class="small muted">Usa tu código, no tu nombre. Se guarda seudonimizado.</p>
+        <button class="btn-primary" type="submit">Entrar</button>
+      </form>
+    </section>
+
+    <!-- 2. Módulo de uso ético (RNF5) -->
+    <section id="view-onboarding" class="card hidden" aria-labelledby="onb-title">
+      <h2 id="onb-title">Antes de empezar</h2>
+      <div id="onb-sections"></div>
+      <h3 style="margin-top:14px">Comprueba lo que leíste</h3>
+      <form id="onb-form"></form>
+      <div class="row" style="margin-top:8px">
+        <button class="btn-primary" type="submit" form="onb-form">Enviar respuestas</button>
+        <span id="onb-result" class="small"></span>
+      </div>
+    </section>
+
+    <!-- 3. Tutoría y progreso -->
+    <section id="view-main" class="hidden">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tab-tutor" aria-selected="true" aria-controls="panel-tutor">Tutoría</button>
+        <button class="tab" role="tab" id="tab-progress" aria-selected="false" aria-controls="panel-progress">Mi progreso</button>
+      </div>
+
+      <div id="panel-tutor" role="tabpanel" aria-labelledby="tab-tutor">
+        <div class="layout">
+          <aside>
+            <div class="card">
+              <label for="exercise">Ejercicio</label>
+              <select id="exercise"></select>
+              <p class="statement" id="statement"></p>
+              <div class="concept-tags" id="concepts"></div>
+              <div class="ladder" id="ladder" aria-label="Nivel de pista actual">
+                <div data-l="0">N0<br>Diagnóstico</div>
+                <div data-l="1">N1<br>Concepto</div>
+                <div data-l="2">N2<br>Ubicación</div>
+                <div data-l="3">N3<br>Estructura</div>
+              </div>
+              <p class="small muted" style="margin-top:10px">
+                TutorIA no entrega soluciones completas. Cuéntale qué intentaste y pega tu código o el error.
+              </p>
+            </div>
+          </aside>
+
+          <div class="card chat">
+            <div class="messages" id="messages" aria-live="polite"></div>
+            <form class="composer" id="composer">
+              <label for="message" class="hidden">Mensaje</label>
+              <textarea id="message" maxlength="5000"
+                        placeholder="Escribe tu duda o pega tu código entre ``` ```  (Ctrl + Enter para enviar)"></textarea>
+              <div class="row">
+                <button class="btn-ok" type="button" id="solved">Ya lo resolví</button>
+                <button class="btn-primary" type="submit" id="send">Enviar</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-progress" role="tabpanel" aria-labelledby="tab-progress" class="hidden">
+        <div class="kpis" id="kpis"></div>
+        <div class="card" style="margin-top:12px">
+          <h2>Mapa de conocimientos</h2>
+          <p class="small muted">Estado de cada tema según tus ejercicios y los errores conceptuales detectados.</p>
+          <div class="concept-grid" id="concept-map"></div>
+        </div>
+        <div class="card">
+          <h2>Tu ruta recomendada</h2>
+          <div id="recommendations"></div>
+        </div>
+        <div class="card">
+          <h2>Ejercicios</h2>
+          <div class="table-wrap"><table id="exercise-table"></table></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
