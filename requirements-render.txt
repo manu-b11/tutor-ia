@@ -1,0 +1,10 @@
+# Runtime ligero para Render.
+# Usa recuperación TF-IDF (scikit-learn) en lugar de ChromaDB + sentence-transformers.
+# Se mantiene chromadb porque tutoria/retrieval.py lo importa a nivel de módulo.
+fastapi==0.136.1
+uvicorn[standard]==0.47.0
+pydantic==2.13.4
+chromadb==1.5.9
+scikit-learn==1.9.1
+requests==2.34.2
+python-dotenv==1.2.2

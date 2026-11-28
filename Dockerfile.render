@@ -1,0 +1,26 @@
+FROM python:3.11-slim
+
+# Stack ligero: sin torch ni sentence-transformers.
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    TUTORIA_RETRIEVER=tfidf
+
+WORKDIR /app
+
+# libgomp1 es necesaria para scikit-learn/OpenMP.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements-render.txt ./
+RUN python -m pip install --upgrade pip \
+    && python -m pip install -r requirements-render.txt
+
+COPY . .
+
+ENV PORT=8000
+EXPOSE 8000
+
+CMD ["sh", "-c", "uvicorn tutoria.api_fastapi:app --host 0.0.0.0 --port ${PORT:-8000}"]

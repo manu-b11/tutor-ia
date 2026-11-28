@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: tutor-ia
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    healthCheckPath: /health
+    plan: free
+    envVars:
+      - key: TUTORIA_RETRIEVER
+        value: tfidf
+      - key: TUTORIA_ENV
+        value: production
+      - key: TUTORIA_SALT
+        generateValue: true
+      - key: TUTORIA_TEACHER_TOKEN
+        generateValue: true
+      - key: TUTORIA_REQUIRE_ONBOARDING
+        value: "false"
+      - key: TUTORIA_LLM
+        value: mock
+      - key: TUTORIA_LLM_BASE_URL
+        sync: false
+      - key: TUTORIA_LLM_MODEL
+        sync: false
+      - key: TUTORIA_LLM_API_KEY
+        sync: false
+      - key: TUTORIA_METACOGNITION
+        value: "0"
