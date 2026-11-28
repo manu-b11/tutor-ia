@@ -4,6 +4,26 @@ Asistente conversacional para cursos introductorios de programación (Python) qu
 
 ---
 
+## Despliegue público
+
+| Recurso | URL |
+| --- | --- |
+| Interfaz del estudiante | <https://tutor-ia-oxwe.onrender.com/app/> |
+| Panel docente | <https://tutor-ia-oxwe.onrender.com/app/docente.html> |
+| Documentación de la API | <https://tutor-ia-oxwe.onrender.com/docs> |
+| Estado del servicio | <https://tutor-ia-oxwe.onrender.com/health> |
+| Panel de Render | <https://dashboard.render.com/web/srv-dc55ilui0phs73cg1vag> |
+
+El servicio corre en **Render** (plan Free, Docker con `Dockerfile.render`) y usa **Qwen** (`qwen/qwen3.8-27b`) servido por **Groq** mediante `TUTORIA_LLM=openai_compat`. La recuperación en producción es **TF-IDF** (`TUTORIA_RETRIEVER=tfidf`); las diferencias respecto al stack del paper están documentadas en [`RENDER.md`](RENDER.md).
+
+Limitaciones del plan Free:
+
+- El servicio se duerme por inactividad; el primer acceso tras un periodo de reposo puede tardar entre 30 y 60 segundos.
+- El sistema de archivos es efímero: la base SQLite (`data/tutoria.db`) se pierde en cada deploy o reinicio. Para conservarla, añade un disco persistente y define `TUTORIA_DB=/var/data/tutoria.db` (ver [`RENDER.md`](RENDER.md)).
+- El token del panel docente está en Render → servicio `tutor-ia` → *Environment* → `TUTORIA_TEACHER_TOKEN`.
+
+---
+
 ## Qué incluye
 
 | Requisito o componente | Dónde está |
@@ -90,7 +110,14 @@ TUTORIA_LLM_BASE_URL=http://localhost:11434/v1
 TUTORIA_LLM_MODEL=llama3.1
 ```
 
-Con una API comercial compatible con OpenAI se cambian la URL, el modelo y `TUTORIA_LLM_API_KEY`.
+Con una API comercial compatible con OpenAI se cambian la URL, el modelo y `TUTORIA_LLM_API_KEY`. Por ejemplo, con Qwen servido por Groq (configuración usada en producción):
+
+```bash
+TUTORIA_LLM=openai_compat
+TUTORIA_LLM_BASE_URL=https://api.groq.com/openai/v1
+TUTORIA_LLM_MODEL=qwen/qwen3.8-27b
+TUTORIA_LLM_API_KEY=tu_clave_de_groq
+```
 
 ### Chat por terminal
 
@@ -165,4 +192,10 @@ data/
   bank_consultas.json  60 consultas de prueba
   material/          guías, rúbricas y uso ético
 tests/               163 pruebas
+Dockerfile           imagen con el stack completo del paper (ChromaDB + embeddings)
+Dockerfile.render    imagen ligera para Render (TF-IDF, sin torch)
+requirements.txt     dependencias del stack completo
+requirements-render.txt  dependencias del stack ligero
+render.yaml          definición del servicio en Render
+RENDER.md            diferencias respecto al paper y notas de despliegue
 ```
