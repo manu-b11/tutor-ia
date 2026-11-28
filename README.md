@@ -25,16 +25,13 @@ Limitaciones del plan Free:
 
 ### Acceso al panel docente
 
-Para que los revisores puedan comprobar el panel docente (RF5), la instancia de demostración usa este token:
+Para el demo la instancia de demostración usa este token:
 
 ```text
 tutoria-demo-2026
 ```
 
 Se introduce en <https://tutor-ia-oxwe.onrender.com/app/docente.html>. El panel muestra datos agregados y seudonimizados, sin identificadores de estudiantes.
-
-> Es una credencial exclusiva de la demo. En un despliegue real, define `TUTORIA_TEACHER_TOKEN` con un valor propio y no lo publiques.
-
 ---
 
 ## Cómo funciona
