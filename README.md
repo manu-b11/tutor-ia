@@ -23,6 +23,18 @@ Limitaciones del plan Free:
 - El sistema de archivos es efímero: la base SQLite (`data/tutoria.db`) se pierde en cada deploy o reinicio. Para conservarla, añade un disco persistente y define `TUTORIA_DB=/var/data/tutoria.db` (ver `RENDER.md`).
 - El panel docente exige un token (`TUTORIA_TEACHER_TOKEN`), que se define en las variables de entorno del servicio.
 
+### Acceso al panel docente
+
+Para que los revisores puedan comprobar el panel docente (RF5), la instancia de demostración usa este token:
+
+```text
+tutoria-demo-2026
+```
+
+Se introduce en <https://tutor-ia-oxwe.onrender.com/app/docente.html>. El panel muestra datos agregados y seudonimizados, sin identificadores de estudiantes.
+
+> Es una credencial exclusiva de la demo. En un despliegue real, define `TUTORIA_TEACHER_TOKEN` con un valor propio y no lo publiques.
+
 ---
 
 ## Cómo funciona

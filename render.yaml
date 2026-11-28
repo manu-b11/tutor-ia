@@ -13,6 +13,8 @@ services:
       - key: TUTORIA_SALT
         generateValue: true
       - key: TUTORIA_TEACHER_TOKEN
+        # La demo pública usa "tutoria-demo-2026" (documentado en README.md).
+        # En un despliegue real, generateValue produce un token aleatorio.
         generateValue: true
       - key: TUTORIA_REQUIRE_ONBOARDING
         value: "false"
