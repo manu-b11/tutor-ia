@@ -110,3 +110,37 @@ def test_teacher_summary_counts(make_service):
     assert s["total_interactions"] == 2 and s["distinct_students"] == 2 and s["leak_regenerations"] == 1
     assert s["by_exercise"]["ej04"] == {"solicitud_solucion": 1}
     assert service.store.summary("ej01")["total_interactions"] == 1
+
+
+def _seed_n3(service, student: str, exercise_id: str) -> None:
+    pid = service.pseudonym(student)
+    for _ in range(3):
+        service.store.increment_attempts(pid, exercise_id)
+
+
+def test_n3_prose_falls_back_to_a_skeleton(make_service, monkeypatch):
+    monkeypatch.setenv("TUTORIA_METACOGNITION", "0")
+    prose = "El problema es que def suma(ab): tiene un solo parámetro; separa los dos con una coma."
+    llm = MockLLM(replies=[prose])
+    service, _ = make_service(llm)
+    _seed_n3(service, "ana", "ej01")
+
+    r = service.handle("ana", "ej01", "dame la solución")
+
+    assert r.level == "N3 · Estructura"
+    assert r.used_template and r.regenerations == 3
+    assert "___" in r.reply and "def suma(___, ___)" in r.reply
+    assert len(llm.calls) == 3
+    assert all("esqueleto" in c["system"].lower() for c in llm.calls[1:])
+
+
+def test_n3_valid_skeleton_is_kept(make_service, monkeypatch):
+    monkeypatch.setenv("TUTORIA_METACOGNITION", "0")
+    skeleton = "```python\ndef suma(___, ___):\n    return ___\n```"
+    service, _ = make_service(MockLLM(replies=[skeleton]))
+    _seed_n3(service, "ana", "ej01")
+
+    r = service.handle("ana", "ej01", "dame la solución")
+
+    assert not r.used_template and r.regenerations == 0
+    assert "def suma(___, ___)" in r.reply

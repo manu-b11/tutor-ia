@@ -56,6 +56,8 @@ Cada consulta del estudiante pasa por seis etapas:
 
 Ningún nivel entrega código completo y ejecutable de la solución.
 
+En N3 la respuesta se valida: si no incluye un esqueleto o pseudocódigo con huecos (`___`), se regenera con una instrucción específica y, si aun así no cumple, se usa un esqueleto determinista derivado de la solución de referencia.
+
 ### Filtro de salida
 
 Detecta bloques de más de 5 líneas de código ejecutable (`TUTORIA_MAX_CODE_LINES`) y compara la respuesta con las soluciones de referencia del docente; si la similitud supera 0,85 (`TUTORIA_SIMILARITY_THRESHOLD`, valor inicial a calibrar) la considera una fuga.

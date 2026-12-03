@@ -19,7 +19,7 @@ from .policy import PolicyEngine
 from .privacy import scrub_pii
 from .progress import student_progress, teacher_dashboard
 from .prompts import (build_chat_prompt, MISCONCEPTION_HINT, REDIRECT, REFLECTION_PROMPT, REFLECTION_THANKS, TEAM_SUGGESTION,
-                      TEMPLATES, build_system_prompt)
+                      TEMPLATES, build_system_prompt, level_output_ok, skeleton_from_reference)
 from .retrieval import Retriever
 from .store import Store, pseudonymize
 
@@ -207,12 +207,21 @@ class TutorService:
             try:
                 candidate = self.llm.complete(system, messages)
             except Exception:
-                return TEMPLATES[level], attempt, True, True
+                return self._fallback_reply(exercise, level), attempt, True, True
             leak = check_leak(candidate, exercise.reference_solutions,
                               max_code_lines=s.max_code_lines, threshold=s.similarity_threshold)
-            if not leak.is_leak:
+            if not leak.is_leak and level_output_ok(level, candidate):
                 return candidate.strip(), attempt, False, False
-        return TEMPLATES[level], s.max_regenerations + 1, True, False
+        return self._fallback_reply(exercise, level), s.max_regenerations + 1, True, False
+
+    @staticmethod
+    def _fallback_reply(exercise: Exercise, level: Level) -> str:
+        """Respuesta de último recurso. En N3 garantiza un esqueleto con huecos."""
+        if level == Level.N3:
+            skeleton = skeleton_from_reference(exercise.reference_solutions)
+            return ("Completa este esqueleto con los datos de tu ejercicio:\n"
+                    f"```python\n{skeleton}\n```\n¿Qué va en cada ___?")
+        return TEMPLATES[level]
 
     def _finish(self, pid, exercise_id, intent: Intent, level: Level | None, query, reply, sources,
                 suggest_teacher, regenerations=0, used_template=False, llm_error=False) -> TutorReply:

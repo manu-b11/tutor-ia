@@ -1,6 +1,9 @@
 """Prompts de sistema y respuestas de plantilla por nivel de pista (Tabla 3)."""
 from __future__ import annotations
 
+import ast
+import re
+
 from .models import Exercise, Level
 from .retrieval import Chunk
 
@@ -37,6 +40,76 @@ STRICT_EXTRA = (
     "Responde SIN bloques de código (o con un fragmento de menos de 3 líneas) y solo con pistas y preguntas."
 )
 
+N3_STRICT_EXTRA = (
+    "\nATENCIÓN: tu respuesta anterior fue rechazada porque no incluía un esqueleto. "
+    "Responde con un esqueleto o pseudocódigo de máximo 5 líneas que use huecos (___); "
+    "no escribas código completo y ejecutable."
+)
+
+_BLANK = re.compile(r"_{2,}")
+
+
+def strict_extra(level: Level) -> str:
+    """Instrucción de reintento según el nivel: N3 necesita un esqueleto, no menos código."""
+    return N3_STRICT_EXTRA if level == Level.N3 else STRICT_EXTRA
+
+
+def level_output_ok(level: Level, text: str) -> bool:
+    """Comprueba el formato mínimo del nivel, no su calidad pedagógica.
+
+    N3 exige pseudocódigo/esqueleto: un hueco con dos o más guiones bajos o un
+    bloque de código. El filtro de fuga sigue encargándose de que no sea la solución.
+    """
+    if level == Level.N3:
+        return bool(_BLANK.search(text)) or "```" in text
+    return True
+
+
+def _skeleton_stmt(node: ast.stmt) -> str:
+    if isinstance(node, ast.Return):
+        return "return ___"
+    if isinstance(node, (ast.Assign, ast.AnnAssign)):
+        return "___ = ___"
+    if isinstance(node, ast.AugAssign):
+        return "___ += ___"
+    if isinstance(node, (ast.For, ast.AsyncFor)):
+        return "for ___ in ___:"
+    if isinstance(node, ast.While):
+        return "while ___:"
+    if isinstance(node, ast.If):
+        return "if ___:"
+    if isinstance(node, ast.Expr):
+        return "___"
+    return "# ___"
+
+
+def skeleton_from_reference(reference_solutions: list[str]) -> str:
+    """Esqueleto N3 determinista a partir de la solución de referencia.
+
+    Conserva la firma y la estructura de primer nivel, y sustituye valores por
+    huecos. Es el último recurso cuando el modelo no cumple el formato N3.
+    """
+    for source in reference_solutions:
+        try:
+            tree = ast.parse(source)
+        except SyntaxError:
+            continue
+        func = next((n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))), None)
+        if func is None:
+            continue
+        args = [*func.args.posonlyargs, *func.args.args]
+        params = ", ".join("___" for _ in args) or "___"
+        prefix = "async def" if isinstance(func, ast.AsyncFunctionDef) else "def"
+        lines = [f"{prefix} {func.name}({params}):"]
+        for stmt in func.body:
+            lines.append("    " + _skeleton_stmt(stmt))
+            if len(lines) >= 5:
+                break
+        if len(lines) == 1:
+            lines.append("    return ___")
+        return "\n".join(lines)
+    return "def funcion(___):\n    return ___"
+
 
 def build_system_prompt(exercise: Exercise, level: Level, chunks: list[Chunk], strict: bool = False,
                         misconceptions: list | None = None) -> str:
@@ -56,7 +129,7 @@ def build_system_prompt(exercise: Exercise, level: Level, chunks: list[Chunk], s
             "Úsalos para orientar tu pista hacia el concepto: formula una pregunta sobre él. "
             "No digas cuál es la corrección ni escribas la línea corregida.\n"
         )
-    return prompt + (STRICT_EXTRA if strict else "")
+    return prompt + (strict_extra(level) if strict else "")
 
 
 CHAT_RULES = (
