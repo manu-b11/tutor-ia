@@ -6,8 +6,10 @@
     GET  /onboarding         módulo de uso ético;  POST /onboarding {"student_id", "answers"}
     GET  /onboarding/status  ?student_id=...
     GET  /progress           ?student_id=...
+    GET  /trace              ?student_id=... [&exercise_id=ej01] [&limit=20]
     GET  /teacher/summary    [?exercise_id=ej01]   (X-Teacher-Token si hay clave)
     GET  /teacher/dashboard  (X-Teacher-Token si hay clave)
+    GET  /teacher/traces     [?exercise_id=ej01] [&limit=50]  (X-Teacher-Token si hay clave)
 
 Para producción y para la interfaz web se usa `api_fastapi.py`, que expone lo mismo sobre FastAPI.
 """
@@ -52,6 +54,13 @@ def make_handler(service: TutorService):
             value = (query.get("student_id", [""])[0] or "").strip()
             return value if 0 < len(value) <= 200 else None
 
+        def _limit_param(self, query: dict, default: int, maximum: int) -> int:
+            try:
+                value = int(query.get("limit", [str(default)])[0])
+            except (TypeError, ValueError):
+                value = default
+            return min(max(value, 1), maximum)
+
         def do_GET(self):
             url = urlparse(self.path)
             query = parse_qs(url.query)
@@ -70,6 +79,16 @@ def make_handler(service: TutorService):
                     return self._send(200, service.progress(student))
                 return self._send(200, {"completed": service.onboarding_done(student),
                                         "required": service.settings.require_onboarding})
+            if url.path in ("/trace", "/teacher/traces"):
+                ex = query.get("exercise_id", [None])[0]
+                if url.path == "/teacher/traces":
+                    if not self._teacher_ok():
+                        return self._send(401, {"error": "clave del docente inválida o ausente"})
+                    return self._send(200, service.teacher_traces(ex, self._limit_param(query, 50, 200)))
+                student = self._student_param(query)
+                if student is None:
+                    return self._send(400, {"error": "se requiere student_id"})
+                return self._send(200, service.traces(student, ex, self._limit_param(query, 20, 100)))
             if url.path in ("/teacher/summary", "/teacher/dashboard"):
                 if not self._teacher_ok():
                     return self._send(401, {"error": "clave del docente inválida o ausente"})

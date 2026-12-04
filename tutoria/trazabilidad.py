@@ -19,7 +19,7 @@ EXPLAIN_CLOSURE = "Indicaste que terminaste el ejercicio, así que abrí la refl
 EXPLAIN_REFLECTION = "Registré tu reflexión; no se evalúa como solución ni cuenta como intento."
 EXPLAIN_REDIRECT = ("No pude identificar si era una duda, un error o una solicitud de ayuda, "
                     "así que te pedí más contexto.")
-EXPLAIN_GATE = "Antes de subir a {level} te pedí explicar tu razonamiento; puedes omitirlo indicando la razón."
+EXPLAIN_GATE = "Antes de subir de nivel te pedí explicar tu razonamiento; puedes omitirlo indicando la razón."
 
 _GROUPS = {
     "prompts": (_prompts,),
@@ -57,13 +57,25 @@ def explain(intent: Intent, level: Level | None, attempts: int, misconceptions: 
                  "la siguiente pista llegará en tu próxima solicitud."]
     elif context == "omitida":
         parts = [f"Omitiste la reflexión (razón registrada) y continué con {label}."]
+    elif context == "pre":
+        parts = [f"Registré tu reflexión previa y continué con {label}."]
+    elif context == "gate":
+        parts = [EXPLAIN_GATE]
+    elif context == "cierre" or intent is Intent.CIERRE:
+        parts = [EXPLAIN_CLOSURE]
+    elif context == "reflexion" or intent is Intent.REFLEXION:
+        parts = [EXPLAIN_REFLECTION]
+    elif intent is Intent.OTRA:
+        parts = [EXPLAIN_REDIRECT]
     elif intent is Intent.CONCEPTUAL:
         parts = [f"Fue una duda conceptual: se responde siempre en {label}."]
     else:
         parts = [f"Llevabas {attempts} intento(s) en este ejercicio y cada solicitud sube un paso, "
                  f"por eso te correspondía {label}."]
     if misconceptions:
-        parts.append("Detecté una posible confusión: " + "; ".join(m.title for m in misconceptions) + ".")
+        titles = [m.title if hasattr(m, "title") else (m.get("title", "") if isinstance(m, dict) else str(m))
+                  for m in misconceptions]
+        parts.append("Detecté una posible confusión: " + "; ".join(titles) + ".")
     if llm_error:
         parts.append("El modelo no respondió, así que usé una plantilla y este intento no cuenta.")
     elif used_template:

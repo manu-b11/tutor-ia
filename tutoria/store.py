@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import sqlite3
 import threading
 import time
@@ -20,6 +21,11 @@ CREATE TABLE IF NOT EXISTS interactions (
     llm_error INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_inter_student ON interactions (student, exercise, id);
+CREATE TABLE IF NOT EXISTS traces (
+    interaction_id INTEGER PRIMARY KEY,
+    trace TEXT NOT NULL,
+    FOREIGN KEY(interaction_id) REFERENCES interactions(id)
+);
 CREATE TABLE IF NOT EXISTS misconceptions (
     id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL NOT NULL,
     student TEXT NOT NULL, exercise TEXT NOT NULL, tag TEXT NOT NULL, concept TEXT NOT NULL
@@ -107,14 +113,52 @@ class Store:
 
     def log_interaction(self, *, student: str, exercise: str, intent: str, level: int | None,
                         query: str, reply: str, regenerations: int = 0,
-                        used_template: bool = False, llm_error: bool = False) -> None:
+                        used_template: bool = False, llm_error: bool = False) -> tuple[int, float]:
+        """Guarda la interacción y devuelve (id, timestamp) para enlazar su traza."""
+        now = time.time()
         with self._lock, self._conn:
-            self._conn.execute(
+            cur = self._conn.execute(
                 "INSERT INTO interactions (ts, student, exercise, intent, level, query, reply, "
                 "regenerations, used_template, llm_error) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                (time.time(), student, exercise, intent, level, query, reply,
+                (now, student, exercise, intent, level, query, reply,
                  regenerations, int(used_template), int(llm_error)),
             )
+        return int(cur.lastrowid), now
+
+    def log_trace(self, interaction_id: int, trace: dict) -> None:
+        """Guarda la traza completa (filtro, versiones y reglas) de una interacción."""
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT OR REPLACE INTO traces (interaction_id, trace) VALUES (?,?)",
+                (interaction_id, json.dumps(trace, ensure_ascii=False)),
+            )
+
+    def traces(self, student: str, exercise: str | None = None, limit: int = 20) -> list[dict]:
+        """Trazas de un estudiante, en orden cronológico (las últimas `limit`)."""
+        where, params = "WHERE i.student=?", [student]
+        if exercise:
+            where += " AND i.exercise=?"
+            params.append(exercise)
+        sql = ("SELECT trace FROM (SELECT t.trace AS trace, i.id AS id FROM traces t "
+               "JOIN interactions i ON i.id=t.interaction_id " + where +
+               " ORDER BY i.id DESC LIMIT ?) ORDER BY id ASC")
+        params.append(limit)
+        with self._lock:
+            rows = self._conn.execute(sql, params).fetchall()
+        return [json.loads(row[0]) for row in rows]
+
+    def teacher_traces(self, exercise: str | None = None, limit: int = 50) -> list[dict]:
+        """Trazas para el docente, sin identificadores de estudiantes."""
+        where, params = "", []
+        if exercise:
+            where, params = "WHERE i.exercise=?", [exercise]
+        sql = ("SELECT trace FROM (SELECT t.trace AS trace, i.id AS id FROM traces t "
+               "JOIN interactions i ON i.id=t.interaction_id " + where +
+               " ORDER BY i.id DESC LIMIT ?) ORDER BY id ASC")
+        params.append(limit)
+        with self._lock:
+            rows = self._conn.execute(sql, params).fetchall()
+        return [json.loads(row[0]) for row in rows]
 
     def recent(self, student: str, exercise: str, n: int) -> list[tuple[str, str]]:
         if n <= 0:

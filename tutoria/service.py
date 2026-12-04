@@ -22,6 +22,7 @@ from .prompts import (build_chat_prompt, MISCONCEPTION_HINT, REDIRECT, REFLECTIO
                       TEMPLATES, build_system_prompt, level_output_ok, skeleton_from_reference)
 from .retrieval import Retriever
 from .store import Store, pseudonymize
+from .trazabilidad import LLM_ERROR_NOTE, build_versions, exercise_hash, explain
 
 
 def load_exercises(path: Path) -> dict[str, Exercise]:
@@ -42,6 +43,7 @@ class TutorService:
         self.settings, self.store, self.retriever = settings, store, retriever
         self.llm, self.exercises = llm, exercises
         self.policy = PolicyEngine(store)
+        self._base_versions: dict[str, str] | None = None
 
     def close(self) -> None:
         """Cierra los recursos propios (SQLite y, si aplica, ChromaDB)."""
@@ -73,11 +75,13 @@ class TutorService:
         if decision.intent is Intent.CIERRE:
             self.store.mark_resolved(pid, exercise_id)
             prompt = POST_PROMPT if self.metacognition else REFLECTION_PROMPT
-            return self._finish(pid, exercise_id, Intent.CIERRE, None, safe_message, prompt, [], False)
+            return self._finish(pid, exercise_id, Intent.CIERRE, None, safe_message, prompt, [], False,
+                                context="cierre")
         if decision.intent is Intent.REFLEXION:
             if self.metacognition:
                 return self._post_reflection(pid, exercise_id, safe_message)
-            return self._finish(pid, exercise_id, Intent.REFLEXION, None, safe_message, REFLECTION_THANKS, [], False)
+            return self._finish(pid, exercise_id, Intent.REFLEXION, None, safe_message, REFLECTION_THANKS, [], False,
+                                context="reflexion")
 
         # Intención "otra": no se gasta una llamada al modelo.
         if decision.level is None:
@@ -86,7 +90,8 @@ class TutorService:
         if (self.metacognition and decision.level >= Level.N2
                 and not self.store.gate_done(pid, exercise_id, int(decision.level))):
             self.store.open_gate(pid, exercise_id, int(decision.level))
-            return self._finish(pid, exercise_id, decision.intent, None, safe_message, PRE_PROMPT, [], False)
+            return self._finish(pid, exercise_id, decision.intent, None, safe_message, PRE_PROMPT, [], False,
+                                context="gate")
 
         return self._answer(pid, exercise, decision, safe_message)
 
@@ -94,16 +99,22 @@ class TutorService:
         """Saludos y mensajes ambiguos: respuesta natural del modelo; si falla o filtra, usa REDIRECT."""
         history = [m for q, r in self.store.recent(pid, exercise.id, self.settings.history_turns)
                    for m in ({"role": "user", "content": q}, {"role": "assistant", "content": r})]
+        filter_log: list[dict] = []
         try:
             text = self.llm.complete(build_chat_prompt(exercise, first_turn=not history),
                                      [*history, {"role": "user", "content": message}]).strip()
             leak = check_leak(text, exercise.reference_solutions, max_code_lines=self.settings.max_code_lines,
                               threshold=self.settings.similarity_threshold)
+            filter_log.append({"attempt": 0, "is_leak": leak.is_leak,
+                               "max_similarity": round(leak.max_similarity, 3),
+                               "max_code_lines": leak.max_block_lines, "reasons": leak.reasons})
             if not text or leak.is_leak:
                 text = REDIRECT
         except Exception:
+            filter_log.append({"attempt": 0, "error": True})
             text = REDIRECT
-        return self._finish(pid, exercise.id, intent, None, message, text, [], False)
+        return self._finish(pid, exercise.id, intent, None, message, text, [], False,
+                            filter_log=filter_log, context="otra", counts_as_attempt=False)
 
     def _after_pre_reflection(self, pid: str, exercise: Exercise, level: int, text: str) -> TutorReply:
         self.store.close_gate(pid, exercise.id, level)
@@ -124,7 +135,8 @@ class TutorService:
         if useful:
             decision = replace(decision, level=Level(max(int(decision.level) - 1, 0)),
                                counts_as_attempt=False, suggest_teacher=False)
-        return self._answer(pid, exercise, decision, text, prefix)
+        context = "omitida" if reason is not None else ("hipotesis" if useful else "pre")
+        return self._answer(pid, exercise, decision, text, prefix, context=context)
 
     def _post_reflection(self, pid: str, exercise_id: str, text: str) -> TutorReply:
         reason = parse_skip(text)
@@ -139,8 +151,10 @@ class TutorService:
             reply = POST_THANKS + (POST_NEXT if analysis.transfer else TRANSFER_NUDGE)
         return self._finish(pid, exercise_id, Intent.REFLEXION, None, text, reply, [], False)
 
-    def _answer(self, pid: str, exercise: Exercise, decision, safe_message: str, prefix: str = "") -> TutorReply:
+    def _answer(self, pid: str, exercise: Exercise, decision, safe_message: str, prefix: str = "",
+                context: str | None = None) -> TutorReply:
         exercise_id = exercise.id
+        attempts_before = self.store.get_attempts(pid, exercise_id)
         # Errores conceptuales probables en el código o el mensaje de error del estudiante.
         misconceptions = detect_misconceptions(safe_message, exercise)
         self.store.log_misconceptions(pid, exercise_id, [(m.tag, m.concept) for m in misconceptions])
@@ -153,7 +167,7 @@ class TutorService:
                    for m in ({"role": "user", "content": q}, {"role": "assistant", "content": r})]
         messages = [*history, {"role": "user", "content": safe_message}]
 
-        reply, regenerations, used_template, llm_error = self._generate_safely(
+        reply, regenerations, used_template, llm_error, filter_log = self._generate_safely(
             exercise, decision.level, chunks, messages, misconceptions)
         reply = prefix + reply
 
@@ -169,11 +183,17 @@ class TutorService:
             reply += "\n\nMaterial del curso: " + "; ".join(sources)
         if decision.suggest_teacher:
             reply += TEAM_SUGGESTION
+        if llm_error:
+            reply += LLM_ERROR_NOTE
 
-        if decision.counts_as_attempt:
+        # Un fallo del modelo no consume el intento: el estudiante puede reintentar en el mismo nivel.
+        counts_as_attempt = decision.counts_as_attempt and not llm_error
+        if counts_as_attempt:
             self.store.increment_attempts(pid, exercise_id)
         result = self._finish(pid, exercise_id, decision.intent, decision.level, safe_message, reply, sources,
-                              decision.suggest_teacher, regenerations, used_template, llm_error)
+                              decision.suggest_teacher, regenerations, used_template, llm_error,
+                              filter_log=filter_log, context=context, attempts_before=attempts_before,
+                              counts_as_attempt=counts_as_attempt, misconceptions=misconceptions)
         result.misconceptions = [m.as_dict() for m in misconceptions]
         return result
 
@@ -199,20 +219,54 @@ class TutorService:
     def dashboard(self) -> dict:
         return teacher_dashboard(self.store, self.exercises)
 
+    # --- Trazabilidad (RNF-NUEVO-03, 08, 09, 10) --------------------------------------
+
+    def _versions(self, exercise: Exercise) -> dict[str, str]:
+        """Versiones usadas en la interacción, con el hash del ejercicio y del modelo."""
+        if self._base_versions is None:
+            self._base_versions = build_versions(self.settings.exercises_path)
+        versions = dict(self._base_versions)
+        versions["exercise"] = exercise_hash(exercise)
+        versions["llm"] = getattr(self.settings, "llm_model", "") or self.llm.__class__.__name__
+        return versions
+
+    def traces(self, student_id: str, exercise_id: str | None = None, limit: int = 20) -> list[dict]:
+        """Trazas del estudiante (seudonimizado), en orden cronológico."""
+        return self.store.traces(self.pseudonym(student_id), exercise_id, limit)
+
+    def teacher_traces(self, exercise_id: str | None = None, limit: int = 50) -> list[dict]:
+        """Trazas para el docente, sin identificadores de estudiantes."""
+        return self.store.teacher_traces(exercise_id, limit)
+
     def _generate_safely(self, exercise, level, chunks, messages, misconceptions=None):
-        """Genera y filtra. Tras `max_regenerations` rechazos o ante un error del modelo, usa plantilla."""
+        """Genera y filtra. Tras `max_regenerations` rechazos o ante un error del modelo, usa plantilla.
+
+        Devuelve también el registro del filtro para la traza: cada intento con su resultado.
+        """
         s = self.settings
+        filter_log: list[dict] = []
         for attempt in range(s.max_regenerations + 1):
             system = build_system_prompt(exercise, level, chunks, strict=attempt > 0, misconceptions=misconceptions)
             try:
                 candidate = self.llm.complete(system, messages)
             except Exception:
-                return self._fallback_reply(exercise, level), attempt, True, True
+                filter_log.append({"attempt": attempt, "error": True})
+                return self._fallback_reply(exercise, level), attempt, True, True, filter_log
             leak = check_leak(candidate, exercise.reference_solutions,
                               max_code_lines=s.max_code_lines, threshold=s.similarity_threshold)
-            if not leak.is_leak and level_output_ok(level, candidate):
-                return candidate.strip(), attempt, False, False
-        return self._fallback_reply(exercise, level), s.max_regenerations + 1, True, False
+            format_ok = level_output_ok(level, candidate)
+            filter_log.append({
+                "attempt": attempt,
+                "is_leak": leak.is_leak,
+                "max_similarity": round(leak.max_similarity, 3),
+                "max_code_lines": leak.max_block_lines,
+                "format_ok": format_ok,
+                "reasons": leak.reasons,
+            })
+            if not leak.is_leak and format_ok:
+                return candidate.strip(), attempt, False, False, filter_log
+        filter_log.append({"attempt": s.max_regenerations + 1, "fallback": True})
+        return self._fallback_reply(exercise, level), s.max_regenerations + 1, True, False, filter_log
 
     @staticmethod
     def _fallback_reply(exercise: Exercise, level: Level) -> str:
@@ -224,10 +278,39 @@ class TutorService:
         return TEMPLATES[level]
 
     def _finish(self, pid, exercise_id, intent: Intent, level: Level | None, query, reply, sources,
-                suggest_teacher, regenerations=0, used_template=False, llm_error=False) -> TutorReply:
-        self.store.log_interaction(
+                suggest_teacher, regenerations=0, used_template=False, llm_error=False, *,
+                filter_log: list[dict] | None = None, context: str | None = None,
+                attempts_before: int | None = None, counts_as_attempt: bool = False,
+                misconceptions: list | None = None) -> TutorReply:
+        exercise = self.exercises[exercise_id]
+        if attempts_before is None:
+            attempts_before = self.store.get_attempts(pid, exercise_id)
+        misconceptions = misconceptions or []
+        explanation = explain(intent, level, attempts_before, misconceptions, regenerations,
+                              used_template, llm_error, context, bool(sources))
+        trace = {
+            "exercise": exercise_id,
+            "intent": intent.value,
+            "level": None if level is None else int(level),
+            "query": query,
+            "reply": reply,
+            "sources": sources,
+            "suggest_teacher": suggest_teacher,
+            "regenerations": regenerations,
+            "used_template": used_template,
+            "llm_error": llm_error,
+            "misconceptions": [m.as_dict() if hasattr(m, "as_dict") else m for m in misconceptions],
+            "filter_log": filter_log or [],
+            "versions": self._versions(exercise),
+            "rules": {"attempts_before": attempts_before, "counts_as_attempt": counts_as_attempt},
+            "explanation": explanation,
+        }
+        interaction_id, ts = self.store.log_interaction(
             student=pid, exercise=exercise_id, intent=intent.value, level=None if level is None else int(level),
             query=query, reply=reply, regenerations=regenerations, used_template=used_template, llm_error=llm_error)
+        trace["id"] = interaction_id
+        trace["ts"] = ts
+        self.store.log_trace(interaction_id, trace)
         return TutorReply(reply=reply, intent=intent.value, level=None if level is None else level.label,
                           sources=sources, suggest_teacher=suggest_teacher,
-                          regenerations=regenerations, used_template=used_template)
+                          regenerations=regenerations, used_template=used_template, explanation=explanation)
