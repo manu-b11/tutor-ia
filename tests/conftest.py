@@ -6,6 +6,13 @@ from tutoria.llm import MockLLM
 from tutoria.store import Store
 
 
+@pytest.fixture(autouse=True)
+def _entorno_de_prueba(monkeypatch):
+    """Las pruebas no dependen del .env local del desarrollador."""
+    monkeypatch.setenv("TUTORIA_METACOGNITION", "0")
+    monkeypatch.setenv("TUTORIA_REQUIRE_ONBOARDING", "0")
+
+
 @pytest.fixture
 def settings():
     # Las pruebas de servicio usan el respaldo TF-IDF para no descargar el modelo

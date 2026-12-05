@@ -160,6 +160,24 @@ class Store:
             rows = self._conn.execute(sql, params).fetchall()
         return [json.loads(row[0]) for row in rows]
 
+    def purge_old_traces(self, days: int, *, now: float | None = None) -> int:
+        """Elimina trazas e interacciones anteriores al periodo de retención.
+
+        Se borran también las interacciones porque guardan la consulta y la respuesta;
+        dejar solo la traza no reduciría el dato sensible. Devuelve cuántas trazas se borraron.
+        """
+        if days <= 0:
+            return 0
+        cutoff = (time.time() if now is None else now) - days * 86_400
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                "DELETE FROM traces WHERE interaction_id IN "
+                "(SELECT id FROM interactions WHERE ts < ?)", (cutoff,),
+            )
+            deleted = max(0, cur.rowcount)
+            self._conn.execute("DELETE FROM interactions WHERE ts < ?", (cutoff,))
+        return deleted
+
     def recent(self, student: str, exercise: str, n: int) -> list[tuple[str, str]]:
         if n <= 0:
             return []

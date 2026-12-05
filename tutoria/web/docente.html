@@ -58,6 +58,33 @@
         <p class="small muted">Últimas consultas conceptuales y de depuración, sin datos del estudiante.</p>
         <div id="doubts"></div>
       </div>
+
+      <div class="card">
+        <h2>Trazas recientes</h2>
+        <p class="small muted">
+          Explicaciones registradas por TutorIA, con el detalle del filtro y las versiones usadas.
+          No se muestran identificadores de estudiantes.
+        </p>
+        <form class="filters" id="trace-form">
+          <div>
+            <label for="trace-exercise">Ejercicio</label>
+            <select id="trace-exercise">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div>
+            <label for="trace-limit">Cantidad</label>
+            <select id="trace-limit">
+              <option value="20">20</option>
+              <option value="50" selected>50</option>
+              <option value="100">100</option>
+            </select>
+          </div>
+          <button class="btn-primary" type="submit">Ver trazas</button>
+        </form>
+        <p class="error hidden" id="trace-error" role="alert"></p>
+        <div id="traces" aria-live="polite"></div>
+      </div>
     </section>
   </main>
 

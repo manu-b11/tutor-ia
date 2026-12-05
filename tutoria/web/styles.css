@@ -222,3 +222,48 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .4px; color: va
 .doubt q { quotes: "“" "”"; white-space: pre-wrap; display: block; margin-top: 4px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
 .error { color: var(--bad); font-size: 13px; margin-top: 6px; }
+
+/* ---------- Trazabilidad ---------- */
+
+.why { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--border); }
+.why summary,
+.traces summary { cursor: pointer; color: var(--primary); font-size: 13px; font-weight: 600; }
+.why summary:focus-visible,
+.traces summary:focus-visible,
+.filters select:focus-visible,
+.filters button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.why-body { margin-top: 6px; white-space: pre-wrap; }
+
+.history-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-bottom: 8px;
+}
+.trace { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.trace:last-child { border-bottom: none; }
+.trace-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.trace-query { margin: 4px 0; }
+.trace-why { margin: 4px 0 6px; white-space: pre-wrap; }
+.trace-sources { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.filters { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+.filters > div { min-width: 170px; }
+.filters label { margin-bottom: 4px; }
+.filters button { margin-bottom: 1px; }
+
+.traces td { font-size: 13px; }
+.trace-explain { min-width: 220px; max-width: 380px; }
+.trace-detail {
+  margin-top: 8px; padding: 8px 10px; font-size: 13px;
+  background: var(--surface-2); border-radius: 8px;
+}
+.detail-title { font-weight: 700; margin: 8px 0 2px; }
+.detail-title:first-child { margin-top: 0; }
+.detail-list { margin: 2px 0 4px 18px; padding: 0; }
+.detail-list li { margin: 2px 0; }
+.hashes { display: flex; flex-wrap: wrap; gap: 6px; }
+.hash {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 6px; padding: 1px 6px;
+}
+.nowrap { white-space: nowrap; }

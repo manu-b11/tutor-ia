@@ -11,7 +11,10 @@ _ENV_VARS = [
     "TUTORIA_MAX_REGENERATIONS", "TUTORIA_TOP_K", "TUTORIA_MIN_RETRIEVAL_SCORE",
     "TUTORIA_HISTORY_TURNS", "TUTORIA_RETRIEVER", "TUTORIA_CHROMA_DIR",
     "TUTORIA_CHROMA_COLLECTION", "TUTORIA_EMBEDDING_MODEL", "TUTORIA_EMBEDDING_DEVICE",
-    "TUTORIA_CHUNK_SIZE", "TUTORIA_CHUNK_OVERLAP",
+    "TUTORIA_CHUNK_SIZE", "TUTORIA_CHUNK_OVERLAP", "TUTORIA_REQUIRE_ONBOARDING",
+    "TUTORIA_TEACHER_TOKEN", "TUTORIA_AUTH_REQUIRED", "TUTORIA_AUTH_SECRET",
+    "TUTORIA_TOKEN_TTL_HOURS", "TUTORIA_LOGIN_RATE_LIMIT", "TUTORIA_TRACE_RATE_LIMIT",
+    "TUTORIA_TRACE_DETAIL", "TUTORIA_TRACE_RETENTION_DAYS",
 ]
 
 
@@ -96,12 +99,36 @@ def test_production_rejects_default_salt():
 
 def test_production_accepts_custom_salt():
     Settings(environment="production", pseudonym_salt="sal-larga-y-secreta",
-             teacher_token="clave-del-docente").validate()
+             teacher_token="clave-del-docente", auth_required=True,
+             auth_secret="secreto-de-produccion").validate()
 
 
 def test_production_requires_teacher_token():
     with pytest.raises(ValueError, match="TUTORIA_TEACHER_TOKEN"):
-        Settings(environment="production", pseudonym_salt="sal-larga-y-secreta").validate()
+        Settings(environment="production", pseudonym_salt="sal-larga-y-secreta",
+                 auth_required=True, auth_secret="secreto-de-produccion").validate()
+
+
+def test_production_requires_auth():
+    with pytest.raises(ValueError, match="TUTORIA_AUTH_REQUIRED"):
+        Settings(environment="production", pseudonym_salt="sal-larga-y-secreta",
+                 teacher_token="clave-del-docente").validate()
+
+
+def test_production_rejects_default_auth_secret():
+    with pytest.raises(ValueError, match="TUTORIA_AUTH_SECRET"):
+        Settings(environment="production", pseudonym_salt="sal-larga-y-secreta",
+                 teacher_token="clave-del-docente", auth_required=True).validate()
+
+
+def test_auth_defaults_are_compatible():
+    settings = Settings()
+    assert settings.auth_required is False
+    assert settings.token_ttl_hours == 12
+    assert settings.login_rate_limit == 10
+    assert settings.trace_rate_limit == 30
+    assert settings.trace_detail is False
+    assert settings.trace_retention_days == 90
 
 
 def test_require_onboarding_reads_boolean_env(monkeypatch):

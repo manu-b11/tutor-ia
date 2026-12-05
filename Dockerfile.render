@@ -23,4 +23,6 @@ COPY . .
 ENV PORT=8000
 EXPOSE 8000
 
-CMD ["sh", "-c", "uvicorn tutoria.api_fastapi:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# --no-access-log evita que Uvicorn registre query strings con student_id.
+# El registro saneado lo hace tutoria.access (ruta y estado, sin identificadores).
+CMD ["sh", "-c", "uvicorn tutoria.api_fastapi:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log"]

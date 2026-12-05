@@ -18,8 +18,9 @@ class FailingLLM:
         raise RuntimeError("sin conexión")
 
 
-def make(llm=None):
-    return TutorService(Settings(), Store(":memory:"), NoRetriever(), llm or MockLLM(), {EX.id: EX},
+def make(llm=None, **settings_kwargs):
+    settings = Settings(**settings_kwargs)
+    return TutorService(settings, Store(":memory:"), NoRetriever(), llm or MockLLM(), {EX.id: EX},
                         metacognition=False)
 
 
@@ -44,9 +45,9 @@ def test_respuesta_exitosa_cuenta_intento_y_explica():
 
 
 def test_traza_guardada_con_filtro_y_versiones():
-    s = make()
+    s = make(trace_detail=True)
     s.handle("est1", "e1", "dame la solucion")
-    trace = s.traces("est1", "e1")[0]
+    trace = s.traces("est1", "e1", detail=True)[0]
     assert trace["intent"] == "solicitud_solucion" and trace["level"] == 0
     assert trace["filter_log"][0]["is_leak"] is False
     assert {"app", "prompts", "rules", "taxonomy", "graph", "exercises", "exercise", "llm"} <= set(trace["versions"])
@@ -54,11 +55,37 @@ def test_traza_guardada_con_filtro_y_versiones():
 
 
 def test_traza_en_fallo_registra_error():
-    s = make(FailingLLM())
+    s = make(FailingLLM(), trace_detail=True)
     s.handle("est1", "e1", "dame la solucion")
-    trace = s.traces("est1")[0]
+    trace = s.traces("est1", detail=True)[0]
     assert trace["llm_error"] is True and trace["filter_log"][0]["error"] is True
     assert trace["rules"]["counts_as_attempt"] is False
+
+
+def test_resumen_por_defecto_no_devuelve_query_ni_reply():
+    s = make()
+    s.handle("est1", "e1", "dame la solucion")
+    trace = s.traces("est1", "e1")[0]
+    assert "query" not in trace and "reply" not in trace
+    assert "filter_log" not in trace and "versions" not in trace
+    assert {"id", "ts", "exercise", "intent", "level", "explanation",
+            "regenerations", "used_template", "llm_error", "sources"} <= set(trace)
+
+
+def test_detail_solo_si_esta_habilitado():
+    s = make(trace_detail=True)
+    s.handle("est1", "e1", "dame la solucion")
+    assert "query" in s.traces("est1", "e1", detail=True)[0]
+    # Sin pedir detail sigue siendo resumen.
+    assert "query" not in s.traces("est1", "e1")[0]
+
+
+def test_detail_se_ignora_en_produccion():
+    s = make(environment="production", pseudonym_salt="sal-larga-y-secreta",
+             teacher_token="clave-del-docente", auth_required=True,
+             auth_secret="secreto-de-produccion", trace_detail=True)
+    s.handle("est1", "e1", "dame la solucion")
+    assert "query" not in s.traces("est1", "e1", detail=True)[0]
 
 
 def test_vista_docente_no_expone_estudiante():
@@ -66,6 +93,7 @@ def test_vista_docente_no_expone_estudiante():
     s.handle("est1", "e1", "dame la solucion")
     rows = s.teacher_traces("e1")
     assert len(rows) == 1 and "student" not in rows[0]
+    assert "query" not in rows[0] and "reply" not in rows[0]
 
 
 def test_todas_las_respuestas_tienen_traza():

@@ -22,6 +22,28 @@ Limitaciones del plan Free:
 - El servicio se duerme por inactividad; el primer acceso puede tardar entre 30 y 60 segundos.
 - El sistema de archivos es efímero: la base SQLite (`data/tutoria.db`) se pierde en cada deploy o reinicio. Para conservarla, añade un disco persistente y define `TUTORIA_DB=/var/data/tutoria.db` (ver `RENDER.md`).
 - El panel docente exige un token (`TUTORIA_TEACHER_TOKEN`), que se define en las variables de entorno del servicio.
+- En producción también son obligatorias `TUTORIA_AUTH_SECRET` (propia y secreta) y `TUTORIA_AUTH_REQUIRED=1`; sin ellas la aplicación no arranca.
+
+### Acceso de estudiantes
+
+Cada estudiante recibe un **código de acceso** con la forma `<id>.<firma>`. El id es aleatorio (10 caracteres) y la firma es un HMAC-SHA256 del id con `TUTORIA_AUTH_SECRET`, recortado. El servidor no guarda códigos: solo verifica la firma. El código se cambia una vez por un token firmado con vencimiento (`TUTORIA_TOKEN_TTL_HOURS`, 12 horas por defecto).
+
+Para generar y repartir códigos (con el mismo `TUTORIA_AUTH_SECRET` del servidor):
+
+```bash
+python -m tutoria.codes --n 30
+```
+
+Entrega un código por estudiante por un canal privado y no los publiques. Si un código se filtra, cambia `TUTORIA_AUTH_SECRET` y genera códigos nuevos: los anteriores dejan de funcionar.
+
+En Render define, como mínimo:
+
+```text
+TUTORIA_AUTH_SECRET=<valor aleatorio largo y secreto>
+TUTORIA_AUTH_REQUIRED=1
+```
+
+`TUTORIA_AUTH_SECRET` no debe estar en el repositorio ni en los logs. `TUTORIA_AUTH_REQUIRED=0` solo se recomienda en desarrollo y pruebas.
 
 ### Acceso al panel docente
 
@@ -90,8 +112,9 @@ Detecta bloques de más de 5 líneas de código ejecutable (`TUTORIA_MAX_CODE_LI
 - **Reflexión de cierre.** Si el estudiante dice que ya lo resolvió (o pulsa *Ya lo resolví*), TutorIA le pregunta qué falló, qué aprendió y dónde aplicaría la idea. La respuesta queda guardada en su progreso.
 - **Andamiaje metacognitivo** (apagado por defecto; se activa con `TUTORIA_METACOGNITION=1`). Antes de subir a N2 o N3 pide al estudiante qué intentó, qué esperaba y qué observó. La reflexión se puede omitir escribiendo «omitir» y una razón, que queda registrada. Al cerrar el ejercicio pregunta qué cambió y cómo comprobaría la solución con otro caso. El almacén calcula la relación entre la reflexión, el nivel de pista, la resolución y la transferencia.
 - **Trazabilidad** (siempre activa). Un fallo del modelo no cuenta como intento; cada interacción guarda su traza; el sistema explica por qué asignó un nivel; y se versionan los prompts, las reglas, la taxonomía de errores, el grafo de conceptos y los ejercicios (hashes por grupo), conservando la versión usada en cada interacción.
+- **Trazabilidad visible.** Bajo cada respuesta del tutor, el estudiante puede abrir *¿Por qué recibí esta ayuda?* y leer la explicación del nivel asignado. La pestaña *Mi historial* lista, para el ejercicio actual, la fecha, el nivel, la intención, la explicación y las fuentes de cada interacción, con un resumen corto de la consulta. El panel docente incluye *Trazas recientes* con filtro por ejercicio y un detalle plegable del filtro de salida, las fuentes, los errores conceptuales y las versiones abreviadas. Ninguna de estas vistas muestra identificadores de estudiantes.
 - **Mapa de conocimientos y ruta.** Cada ejercicio está ligado a conceptos (`concepts` en `data/exercises.json`). El estudiante ve qué temas domina, cuáles están en progreso y cuáles necesitan práctica, con material y ejercicios recomendados.
-- **Panel docente.** Datos agregados del grupo: niveles de pista usados, errores conceptuales más frecuentes, temas que necesitan refuerzo, actividad por ejercicio, dudas recientes y estadísticas de metacognición. No muestra identificadores.
+- **Panel docente.** Datos agregados del grupo: niveles de pista usados, errores conceptuales más frecuentes, temas que necesitan refuerzo, actividad por ejercicio, dudas recientes, trazas explicadas y estadísticas de metacognición. No muestra identificadores.
 - **Módulo de uso ético.** Cinco ideas breves y un cuestionario de tres preguntas. Con `TUTORIA_REQUIRE_ONBOARDING=true`, el chat no se habilita hasta completarlo.
 
 ### Material del curso (`data/material/`)
@@ -143,7 +166,7 @@ python -m tutoria.api_fastapi
 - Panel docente: http://127.0.0.1:8000/docente
 - Documentación de la API: http://127.0.0.1:8000/docs
 
-Flujo del estudiante: ingresa con su código, completa el módulo de uso responsable, elige un ejercicio y conversa con TutorIA. En la pestaña *Mi progreso* ve su mapa de conocimientos y su ruta recomendada. Si `TUTORIA_TEACHER_TOKEN` tiene valor, el panel docente lo pide antes de mostrar los datos.
+Flujo del estudiante: ingresa con su código de acceso, completa el módulo de uso responsable, elige un ejercicio y conversa con TutorIA. El frontend guarda el token en `sessionStorage` (no en `localStorage`) y lo envía como `Authorization: Bearer` en cada llamada. Bajo cada respuesta puede abrir *¿Por qué recibí esta ayuda?*; en la pestaña *Mi progreso* ve su mapa de conocimientos y su ruta recomendada, y en *Mi historial* un resumen de las trazas del ejercicio actual (sin la consulta ni la respuesta completas). Si una llamada devuelve 401, vuelve a la pantalla de ingreso con un mensaje claro. Si `TUTORIA_TEACHER_TOKEN` tiene valor, el panel docente lo pide antes de mostrar los datos y las trazas; ese token es independiente del token de estudiante.
 
 ### Modelo de lenguaje
 
@@ -188,11 +211,15 @@ python -m tutoria.cli --exercise ej04 --student demo
 | --- | --- | --- |
 | `GET` | `/health` | Estado del servicio |
 | `GET` | `/exercises`, `/exercises/{exercise_id}` | Lista y detalle de ejercicios |
-| `POST` | `/chat` | Enviar un mensaje al tutor |
+| `POST` | `/auth/login` | Cambia el código de acceso por un token de estudiante |
+| `POST` | `/chat` | Enviar un mensaje al tutor (requiere Bearer con auth activa) |
 | `GET` / `POST` | `/onboarding`, `/onboarding/status` | Módulo de uso ético |
-| `GET` | `/progress` | Mapa de conocimientos y ruta del estudiante |
-| `GET` | `/trace` | Traza de las interacciones del estudiante |
-| `GET` | `/teacher/summary`, `/teacher/dashboard`, `/teacher/traces` | Datos agregados y trazas (requieren token docente) |
+| `GET` | `/progress` | Mapa de conocimientos y ruta del estudiante (requiere Bearer con auth activa) |
+| `GET` | `/trace?student_id=...` | Resumen de trazas del estudiante (requiere Bearer con auth activa); `detail=true` solo si `TUTORIA_TRACE_DETAIL=1` |
+| `GET` | `/teacher/summary`, `/teacher/dashboard` | Datos agregados del grupo (requieren token docente) |
+| `GET` | `/teacher/traces?exercise_id=...&limit=50` | Trazas sin identificadores (requieren token docente); `detail=true` solo si `TUTORIA_TRACE_DETAIL=1` |
+
+Con `TUTORIA_AUTH_REQUIRED=0` se conserva el modo anterior: `/chat`, `/progress` y `/trace` aceptan `student_id` sin token. Con la autenticación activa, la identidad sale del token; si el cuerpo o la query envían otro `student_id` se responde 403, y un token ausente, inválido o vencido responde 401. El login y `/trace` tienen límites de tasa por IP (10 y 30 solicitudes por minuto por defecto).
 
 La documentación interactiva completa está en `/docs`.
 
@@ -212,15 +239,19 @@ python -m tutoria.evaluation score resultados_calificado.csv
 
 Con el modelo simulado, las métricas de fuga y latencia no son válidas: ejecuta la evaluación con el modelo real. Las hojas de calificación de los evaluadores están en `calificacion/`.
 
-Resultados reportados en el paper (60 consultas):
+Resultados de la evaluación (60 consultas):
 
+<!-- metricas:inicio -->
 | Métrica | Meta | Línea base | TutorIA |
 | --- | --- | --- | --- |
-| Tasa de fuga de solución | ≤ 5 % | 90,0 % (54/60) | 0 % (0/60) |
-| Pertinencia pedagógica (1–4) | ≥ 3 | 1,96 | 3,82 |
-| Exactitud técnica | ≥ 90 % | 100 % | 98,3 % |
+| Tasa de fuga de solución | ≤ 5 % | 88,3 % (53/60) | 0,0 % (0/60) |
+| Pertinencia pedagógica (1–4) | ≥ 3 | 1,99 | 3,82 |
+| Exactitud técnica | ≥ 90 % | 100,0 % | 98,3 % |
 | Latencia (percentil 95) | ≤ 6 s | 44,7 s | 72,3 s |
-| Acuerdo entre evaluadores (kappa, pertinencia) | ≥ 0,60 | 0,60 | 0,06 |
+| Acuerdo entre evaluadores (kappa, pertinencia) | ≥ 0,60 | 0,61 | 0,06 |
+<!-- metricas:fin -->
+
+La tasa de fuga se calcula solo con las marcas de los dos evaluadores, conforme a la regla de `score_csv`; no incorpora la detección automática. La tabla se regenera con `python generar_tabla.py --update README.md`.
 
 Limitaciones: las 60 consultas corresponden al nivel N0, por lo que no se probaron N2 y N3 ni la reflexión previa; la latencia no cumple la meta.
 
@@ -247,6 +278,13 @@ Todas las variables están en `.env.example`. Las principales:
 | `TUTORIA_METACOGNITION` | `1` activa el andamiaje metacognitivo | `0` |
 | `TUTORIA_REQUIRE_ONBOARDING` | exige el módulo de uso ético antes del chat | `true` en `.env.example` |
 | `TUTORIA_TEACHER_TOKEN` | clave del panel docente; obligatoria en producción | vacía |
+| `TUTORIA_AUTH_REQUIRED` | exige token de estudiante en `/chat`, `/progress` y `/trace`; obligatoria en producción | `0` |
+| `TUTORIA_AUTH_SECRET` | secreto para firmar códigos y tokens; obligatorio y propio en producción | valor de ejemplo |
+| `TUTORIA_TOKEN_TTL_HOURS` | vigencia del token de estudiante, en horas | `12` |
+| `TUTORIA_LOGIN_RATE_LIMIT` | intentos de login por IP y minuto | `10` |
+| `TUTORIA_TRACE_RATE_LIMIT` | solicitudes a `/trace` por IP y minuto | `30` |
+| `TUTORIA_TRACE_DETAIL` | permite `detail=true` en trazas (se ignora en producción) | `0` |
+| `TUTORIA_TRACE_RETENTION_DAYS` | días que se conservan trazas e interacciones; se purgan al arrancar | `90` |
 | `TUTORIA_SALT` | sal de seudonimización; la app no arranca en producción con la de ejemplo | valor de ejemplo |
 | `TUTORIA_DB` | ruta de la base SQLite | `data/tutoria.db` |
 | `TUTORIA_MAX_CODE_LINES` | líneas máximas de código por bloque | `5` |
@@ -275,6 +313,10 @@ tutoria/
   progress.py        progreso del estudiante y panel docente
   stats.py           estadísticas agregadas
   ethics.py          módulo de uso ético
+  auth.py            códigos y tokens firmados de estudiante
+  codes.py           generador de códigos (`python -m tutoria.codes --n 30`)
+  ratelimit.py       límite de tasa en memoria por IP
+  access.py          registro de accesos sin identificadores
   privacy.py         limpieza de datos personales
   store.py           SQLite seudonimizado
   evaluation.py      evaluación técnica
@@ -297,7 +339,10 @@ CAMBIOS.md           registro de cambios
 ## Privacidad y seguridad
 
 - Los identificadores de estudiante se seudonimizan con sal (`TUTORIA_SALT`) y se limpian datos personales en las consultas.
-- El panel docente muestra solo datos agregados, sin identificadores.
+- El acceso a `/chat`, `/progress` y `/trace` exige un token firmado cuando `TUTORIA_AUTH_REQUIRED=1`; la identidad sale del token y no de un `student_id` que el cliente pueda elegir. Los códigos se validan con `hmac.compare_digest` y no se almacenan.
+- El panel docente muestra solo datos agregados y trazas sin identificadores; usa un token distinto (`X-Teacher-Token`).
+- Por defecto, `/trace` y `/teacher/traces` devuelven solo metadatos y un resumen (sin `query` ni `reply` completos). El detalle requiere `detail=true` y `TUTORIA_TRACE_DETAIL=1` en un entorno que no sea producción.
+- El registro de accesos guarda fecha, ruta y resultado, nunca el código, el token ni el `student_id`. El access log de Uvicorn está desactivado (`--no-access-log`) para que las query strings no queden en los logs; el registro saneado lo hace `tutoria.access`. Las trazas e interacciones más antiguas que `TUTORIA_TRACE_RETENTION_DAYS` se eliminan al arrancar.
 - No se almacenan claves ni tokens en el repositorio; se definen como variables de entorno.
 
 ## Licencia y contacto

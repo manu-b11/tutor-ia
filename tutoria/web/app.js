@@ -7,14 +7,19 @@
 
   const state = {
     student: null,
+    token: null,
     exercises: [],
     current: null,
     history: {},   // ejercicio -> [{role, text, meta}]
     level: {},     // ejercicio -> último nivel numérico
   };
 
+  const TOKEN_KEY = "tutoria.token";
+  const STUDENT_KEY = "tutoria.student";
+
   // ---------- Utilidades ----------
 
+  /** Preferencias no sensibles (ejercicio actual). */
   function store(key, value) {
     try {
       if (value === undefined) return window.localStorage.getItem(key);
@@ -24,13 +29,37 @@
     return null;
   }
 
+  /** Token de sesión: sessionStorage, nunca localStorage. */
+  function sessionStore(key, value) {
+    try {
+      if (value === undefined) return window.sessionStorage.getItem(key);
+      if (value === null) window.sessionStorage.removeItem(key);
+      else window.sessionStorage.setItem(key, value);
+    } catch (e) { /* almacenamiento no disponible */ }
+    return null;
+  }
+
+  function clearSession(message) {
+    state.token = null;
+    state.student = null;
+    state.history = {};
+    state.level = {};
+    sessionStore(TOKEN_KEY, null);
+    sessionStore(STUDENT_KEY, null);
+    $("student-id").value = "";
+    $("login-error").textContent = message || "";
+    show("view-login");
+  }
+
   async function api(path, options) {
-    const response = await fetch(API + path, {
-      headers: { "Content-Type": "application/json" },
-      ...options,
-    });
+    const headers = { "Content-Type": "application/json", ...((options && options.headers) || {}) };
+    if (state.token) headers.Authorization = "Bearer " + state.token;
+    const response = await fetch(API + path, { ...options, headers });
     let body = null;
     try { body = await response.json(); } catch (e) { body = null; }
+    if (response.status === 401 && path !== "/auth/login") {
+      clearSession("Tu sesión venció. Vuelve a ingresar tu código.");
+    }
     if (!response.ok) {
       const error = new Error((body && (body.detail || body.error)) || "Error " + response.status);
       error.status = response.status;
@@ -41,8 +70,9 @@
   }
 
   function escapeHtml(text) {
-    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-               .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    return String(text == null ? "" : text)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
 
   /** Markdown mínimo: bloques ``` y `código` en línea. El texto se escapa primero. */
@@ -61,6 +91,18 @@
     solicitud_solucion: "solicitud de solución", duda_conceptual: "duda conceptual", depuracion: "depuración",
     cierre: "cierre", reflexion: "reflexión", otra: "otra",
   };
+  const LEVELS = {
+    0: "N0 · Diagnóstico", 1: "N1 · Concepto", 2: "N2 · Ubicación", 3: "N3 · Estructura",
+  };
+  const intentLabel = (key) => INTENTS[key] || key || "—";
+  const levelLabel = (level) =>
+    level === null || level === undefined || level === "" ? "—" : (LEVELS[Number(level)] || "N" + level);
+
+  function formatDate(ts) {
+    const date = new Date(Number(ts) * 1000);
+    if (isNaN(date.getTime())) return "—";
+    return date.toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" });
+  }
 
   function show(view) {
     ["view-login", "view-onboarding", "view-main"].forEach((id) => $(id).classList.toggle("hidden", id !== view));
@@ -73,28 +115,42 @@
 
   $("login-form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    const value = $("student-id").value.trim();
-    if (!value) return;
-    state.student = value;
-    store("tutoria.student", value);
-    await afterLogin();
+    const code = $("student-id").value.trim();
+    const errorBox = $("login-error");
+    errorBox.textContent = "";
+    if (!code) return;
+    errorBox.textContent = "Verificando…";
+    try {
+      const data = await api("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ code }),
+      });
+      state.token = data.token;
+      state.student = data.student_id;
+      sessionStore(TOKEN_KEY, data.token);
+      sessionStore(STUDENT_KEY, data.student_id);
+      $("student-id").value = "";
+      await afterLogin();
+    } catch (e) {
+      errorBox.textContent = e.status === 401
+        ? "Código inválido. Revisa el código que te entregaron."
+        : "No se pudo ingresar: " + e.message;
+    }
   });
 
-  $("logout").addEventListener("click", () => {
-    store("tutoria.student", null);
-    state.student = null;
-    state.history = {};
-    state.level = {};
-    $("student-id").value = "";
-    show("view-login");
-  });
+  $("logout").addEventListener("click", () => clearSession(""));
 
   async function afterLogin() {
     try {
+      if (state.token) {
+        // Valida el token antes de continuar; si venció, api() vuelve al ingreso.
+        await api("/progress?student_id=" + encodeURIComponent(state.student));
+      }
       const status = await api("/onboarding/status?student_id=" + encodeURIComponent(state.student));
       if (status.completed) await startMain();
       else await startOnboarding();
     } catch (e) {
+      if (e.status === 401) return;  // api() ya mostró la pantalla de ingreso
       alert("No se pudo conectar con TutorIA: " + e.message);
       show("view-login");
     }
@@ -178,6 +234,8 @@
     } catch (e) { /* los conceptos son opcionales */ }
     renderMessages();
     renderLadder();
+    $("history-exercise").textContent = id;
+    if (!$("panel-history").classList.contains("hidden")) loadHistory();
   }
 
   function renderLadder() {
@@ -203,9 +261,13 @@
         meta.push('<span class="badge hint">Posible confusión: ' + escapeHtml(m.meta.misconceptions[0].title) + "</span>");
       }
       if (m.meta && m.meta.suggest_teacher) meta.push('<span class="badge teacher">Consulta al docente</span>');
+      const why = m.role === "bot" && m.meta && m.meta.explanation
+        ? '<details class="why"><summary>¿Por qué recibí esta ayuda?</summary>' +
+          '<div class="why-body">' + escapeHtml(m.meta.explanation) + "</div></details>"
+        : "";
       return '<div class="msg ' + m.role + '">' +
         (meta.length ? '<div class="meta">' + meta.join("") + "</div>" : "") +
-        '<div class="body">' + renderText(m.text) + "</div></div>";
+        '<div class="body">' + renderText(m.text) + "</div>" + why + "</div>";
     }).join("");
     box.scrollTop = box.scrollHeight;
   }
@@ -257,16 +319,61 @@
 
   // ---------- Pestañas y progreso ----------
 
+  const PANELS = { tutor: "panel-tutor", progress: "panel-progress", history: "panel-history" };
+
   function selectTab(name) {
-    const tutor = name === "tutor";
-    $("tab-tutor").setAttribute("aria-selected", String(tutor));
-    $("tab-progress").setAttribute("aria-selected", String(!tutor));
-    $("panel-tutor").classList.toggle("hidden", !tutor);
-    $("panel-progress").classList.toggle("hidden", tutor);
-    if (!tutor) loadProgress();
+    Object.entries(PANELS).forEach(([key, panel]) => {
+      const selected = key === name;
+      $("tab-" + key).setAttribute("aria-selected", String(selected));
+      $(panel).classList.toggle("hidden", !selected);
+    });
+    if (name === "progress") loadProgress();
+    if (name === "history") loadHistory();
   }
   $("tab-tutor").addEventListener("click", () => selectTab("tutor"));
   $("tab-progress").addEventListener("click", () => selectTab("progress"));
+  $("tab-history").addEventListener("click", () => selectTab("history"));
+  $("history-refresh").addEventListener("click", loadHistory);
+
+  function renderTrace(trace) {
+    const sources = (trace.sources || []).length
+      ? '<div class="trace-sources"><span class="small muted">Fuentes:</span> ' +
+        trace.sources.map((source) => '<span class="tag">' + escapeHtml(source) + "</span>").join(" ") +
+        "</div>"
+      : '<p class="small muted">Sin fuentes citadas.</p>';
+    return '<article class="trace">' +
+      '<div class="trace-head">' +
+      '<span class="badge level">' + escapeHtml(levelLabel(trace.level)) + "</span>" +
+      '<span class="badge">' + escapeHtml(intentLabel(trace.intent)) + "</span>" +
+      '<span class="small muted">' + escapeHtml(formatDate(trace.ts)) + "</span>" +
+      "</div>" +
+      '<p class="trace-why">' + escapeHtml(trace.explanation || "Sin explicación registrada.") + "</p>" +
+      sources +
+      "</article>";
+  }
+
+  async function loadHistory() {
+    const box = $("history-list");
+    $("history-exercise").textContent = state.current || "—";
+    if (!state.student || !state.current) {
+      box.innerHTML = '<p class="muted">Selecciona un ejercicio para ver su historial.</p>';
+      return;
+    }
+    box.innerHTML = '<p class="muted">Cargando historial…</p>';
+    const params = new URLSearchParams({
+      student_id: state.student,
+      exercise_id: state.current,
+      limit: "20",
+    });
+    try {
+      const traces = await api("/trace?" + params.toString());
+      box.innerHTML = traces.length
+        ? traces.slice().reverse().map(renderTrace).join("")
+        : '<p class="muted">Aún no hay interacciones registradas en este ejercicio.</p>';
+    } catch (e) {
+      box.innerHTML = '<p class="error">No se pudo cargar el historial: ' + escapeHtml(e.message) + "</p>";
+    }
+  }
 
   async function loadProgress() {
     let p;
@@ -323,9 +430,11 @@
 
   // ---------- Inicio ----------
 
-  const remembered = store("tutoria.student");
-  if (remembered) {
-    state.student = remembered;
+  const savedToken = sessionStore(TOKEN_KEY);
+  const savedStudent = sessionStore(STUDENT_KEY);
+  if (savedToken && savedStudent) {
+    state.token = savedToken;
+    state.student = savedStudent;
     afterLogin();
   } else {
     show("view-login");

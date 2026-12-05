@@ -41,10 +41,15 @@ def build_service(settings: Settings | None = None, llm: LLMClient | None = None
             logger.warning("TUTORIA_RETRIEVER=tfidf: se usa el recuperador TF-IDF de respaldo, no ChromaDB.")
         retriever = build_retriever(settings)
 
-    return TutorService(
+    service = TutorService(
         settings=settings,
         store=store or Store(settings.db_path, busy_timeout_ms=settings.db_busy_timeout_ms),
         retriever=retriever,
         llm=llm or build_llm_from_env(),
         exercises=load_exercises(settings.exercises_path),
     )
+    # Retención: al arrancar se eliminan las trazas e interacciones más antiguas.
+    purged = service.store.purge_old_traces(settings.trace_retention_days)
+    if purged:
+        logger.info("Retención de trazas: %d registros antiguos eliminados.", purged)
+    return service

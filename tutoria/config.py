@@ -16,6 +16,15 @@ Variables principales:
     TUTORIA_REQUIRE_ONBOARDING  exige el módulo de uso ético antes del chat (RNF5)
     TUTORIA_TEACHER_TOKEN       clave del panel docente (obligatoria en producción)
 
+Autenticación de estudiantes:
+    TUTORIA_AUTH_REQUIRED       exige token de estudiante (obligatorio en producción)
+    TUTORIA_AUTH_SECRET         secreto para firmar códigos y tokens (obligatorio en producción)
+    TUTORIA_TOKEN_TTL_HOURS     vigencia del token de estudiante (12 por defecto)
+    TUTORIA_LOGIN_RATE_LIMIT    intentos de login por IP y minuto (10 por defecto)
+    TUTORIA_TRACE_RATE_LIMIT    solicitudes a /trace por IP y minuto (30 por defecto)
+    TUTORIA_TRACE_DETAIL        permite detail=true en trazas (apagado por defecto)
+    TUTORIA_TRACE_RETENTION_DAYS  días que se conservan las trazas (90 por defecto)
+
 RAG (ChromaDB):
     TUTORIA_RETRIEVER           chroma (principal) | tfidf (compatibilidad temporal)
     TUTORIA_CHROMA_DIR          directorio persistente de ChromaDB
@@ -35,6 +44,7 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SALT = "cambiar-esta-sal"
+DEFAULT_AUTH_SECRET = "cambiar-esta-clave-de-autenticacion"
 
 # No sobreescribe variables ya definidas en el entorno del proceso.
 load_dotenv(ROOT / ".env", override=False)
@@ -171,6 +181,17 @@ class Settings:
     # Privacidad (RNF2): sal para seudonimizar identificadores. Cámbiala en despliegue.
     pseudonym_salt: str = field(default_factory=lambda: _env_str("TUTORIA_SALT", DEFAULT_SALT))
 
+    # Autenticación de estudiantes y protección de trazas.
+    auth_required: bool = field(default_factory=lambda: _env_bool("TUTORIA_AUTH_REQUIRED", False))
+    auth_secret: str = field(default_factory=lambda: _env_str("TUTORIA_AUTH_SECRET", DEFAULT_AUTH_SECRET))
+    token_ttl_hours: int = field(default_factory=lambda: _env_int("TUTORIA_TOKEN_TTL_HOURS", 12))
+    login_rate_limit: int = field(default_factory=lambda: _env_int("TUTORIA_LOGIN_RATE_LIMIT", 10))
+    trace_rate_limit: int = field(default_factory=lambda: _env_int("TUTORIA_TRACE_RATE_LIMIT", 30))
+    trace_detail: bool = field(default_factory=lambda: _env_bool("TUTORIA_TRACE_DETAIL", False))
+    trace_retention_days: int = field(
+        default_factory=lambda: _env_int("TUTORIA_TRACE_RETENTION_DAYS", 90)
+    )
+
     def __post_init__(self) -> None:
         # Normaliza rutas: las relativas se resuelven contra la raíz del proyecto,
         # no contra el directorio desde el que se lanzó el proceso.
@@ -239,4 +260,22 @@ class Settings:
         if self.is_production and not self.teacher_token:
             raise ValueError(
                 "En producción debes definir TUTORIA_TEACHER_TOKEN para proteger el panel docente."
+            )
+        if not self.auth_secret.strip():
+            raise ValueError("TUTORIA_AUTH_SECRET no puede estar vacío")
+        if self.token_ttl_hours < 1:
+            raise ValueError("token_ttl_hours debe ser al menos 1")
+        if self.login_rate_limit < 1:
+            raise ValueError("login_rate_limit debe ser al menos 1")
+        if self.trace_rate_limit < 1:
+            raise ValueError("trace_rate_limit debe ser al menos 1")
+        if self.trace_retention_days < 1:
+            raise ValueError("trace_retention_days debe ser al menos 1")
+        if self.is_production and not self.auth_required:
+            raise ValueError(
+                "En producción debes definir TUTORIA_AUTH_REQUIRED=1 para proteger los datos del estudiante."
+            )
+        if self.is_production and self.auth_secret == DEFAULT_AUTH_SECRET:
+            raise ValueError(
+                "En producción debes definir TUTORIA_AUTH_SECRET con un valor propio y secreto."
             )

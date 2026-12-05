@@ -24,6 +24,11 @@ from .retrieval import Retriever
 from .store import Store, pseudonymize
 from .trazabilidad import LLM_ERROR_NOTE, build_versions, exercise_hash, explain
 
+TRACE_SUMMARY_FIELDS = (
+    "id", "ts", "exercise", "intent", "level", "explanation",
+    "regenerations", "used_template", "llm_error", "sources",
+)
+
 
 def load_exercises(path: Path) -> dict[str, Exercise]:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -230,13 +235,32 @@ class TutorService:
         versions["llm"] = getattr(self.settings, "llm_model", "") or self.llm.__class__.__name__
         return versions
 
-    def traces(self, student_id: str, exercise_id: str | None = None, limit: int = 20) -> list[dict]:
-        """Trazas del estudiante (seudonimizado), en orden cronológico."""
-        return self.store.traces(self.pseudonym(student_id), exercise_id, limit)
+    def _detail_allowed(self, requested: bool) -> bool:
+        """`detail=true` solo si está habilitado explícitamente y no es producción."""
+        return bool(requested and self.settings.trace_detail and not self.settings.is_production)
 
-    def teacher_traces(self, exercise_id: str | None = None, limit: int = 50) -> list[dict]:
+    @staticmethod
+    def _trace_view(trace: dict, detail: bool) -> dict:
+        """Resumen seguro: sin query/reply ni registros internos salvo detail explícito."""
+        if detail:
+            return trace
+        view = {key: trace.get(key) for key in TRACE_SUMMARY_FIELDS}
+        view["sources"] = list(trace.get("sources") or [])
+        return view
+
+    def traces(self, student_id: str, exercise_id: str | None = None, limit: int = 20,
+               detail: bool = False) -> list[dict]:
+        """Trazas del estudiante (seudonimizado), en orden cronológico."""
+        traces = self.store.traces(self.pseudonym(student_id), exercise_id, limit)
+        allowed = self._detail_allowed(detail)
+        return [self._trace_view(trace, allowed) for trace in traces]
+
+    def teacher_traces(self, exercise_id: str | None = None, limit: int = 50,
+                       detail: bool = False) -> list[dict]:
         """Trazas para el docente, sin identificadores de estudiantes."""
-        return self.store.teacher_traces(exercise_id, limit)
+        traces = self.store.teacher_traces(exercise_id, limit)
+        allowed = self._detail_allowed(detail)
+        return [self._trace_view(trace, allowed) for trace in traces]
 
     def _generate_safely(self, exercise, level, chunks, messages, misconceptions=None):
         """Genera y filtra. Tras `max_regenerations` rechazos o ante un error del modelo, usa plantilla.

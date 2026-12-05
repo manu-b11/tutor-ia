@@ -21,10 +21,11 @@
       <h2 id="login-title">Bienvenido a TutorIA</h2>
       <p class="muted">Un tutor de programación que te guía con preguntas y pistas, sin darte la solución.</p>
       <form id="login-form">
-        <label for="student-id">Tu código de estudiante</label>
+        <label for="student-id">Tu código de acceso</label>
         <input type="text" id="student-id" autocomplete="off" maxlength="200" required
-               placeholder="Por ejemplo: 2026123456">
-        <p class="small muted">Usa tu código, no tu nombre. Se guarda seudonimizado.</p>
+               placeholder="Por ejemplo: abcd1234xy.9fK2mQ7pR4tX">
+        <p class="small muted">Usa el código que te entregó tu docente. No uses tu nombre.</p>
+        <p id="login-error" class="error small" role="alert" aria-live="polite"></p>
         <button class="btn-primary" type="submit">Entrar</button>
       </form>
     </section>
@@ -46,6 +47,7 @@
       <div class="tabs" role="tablist">
         <button class="tab" role="tab" id="tab-tutor" aria-selected="true" aria-controls="panel-tutor">Tutoría</button>
         <button class="tab" role="tab" id="tab-progress" aria-selected="false" aria-controls="panel-progress">Mi progreso</button>
+        <button class="tab" role="tab" id="tab-history" aria-selected="false" aria-controls="panel-history">Mi historial</button>
       </div>
 
       <div id="panel-tutor" role="tabpanel" aria-labelledby="tab-tutor">
@@ -97,6 +99,22 @@
         <div class="card">
           <h2>Ejercicios</h2>
           <div class="table-wrap"><table id="exercise-table"></table></div>
+        </div>
+      </div>
+
+      <div id="panel-history" role="tabpanel" aria-labelledby="tab-history" class="hidden">
+        <div class="card">
+          <div class="history-head">
+            <div>
+              <h2>Mi historial</h2>
+              <p class="small muted">
+                Interacciones registradas en <strong id="history-exercise">—</strong>.
+                Se muestra un resumen de tu consulta, no el texto completo.
+              </p>
+            </div>
+            <button class="btn-ghost" type="button" id="history-refresh">Actualizar</button>
+          </div>
+          <div id="history-list" aria-live="polite"></div>
         </div>
       </div>
     </section>
