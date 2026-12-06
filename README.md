@@ -1,12 +1,28 @@
-# TutorIA — prototipo 
+# TutorIA
 
-Asistente conversacional para cursos introductorios de programación (Python) que guía con **pistas graduadas** en lugar de entregar soluciones. Implementa el diseño de la propuesta CIEIN 2026: motor de política pedagógica, recuperación sobre el material del curso, modelo de lenguaje intercambiable y filtro de salida contra soluciones completas. Incluye interfaz web del estudiante, panel docente y módulo de uso ético.
+**Asistente conversacional para cursos introductorios de programación (Python) que guía con pistas graduadas en lugar de entregar la solución.**
 
-Proyecto del grupo de investigación GIISTA, Tecnológico de Antioquia – Institución Universitaria (Medellín, Colombia).
+TutorIA combina un motor de política pedagógica, recuperación sobre el material del curso, un modelo de lenguaje intercambiable y un filtro de salida contra soluciones completas. Incluye una interfaz web para el estudiante, un panel para el docente y un módulo de uso ético de la IA. Este repositorio contiene el prototipo (v0.2) descrito en el artículo *TutorIA: diseño de un asistente de inteligencia artificial generativa con guardarraíles pedagógicos para la enseñanza de programación en educación superior* (CIEIN 2026).
+
+Proyecto del Grupo de Investigación GIISTA, Tecnológico de Antioquia – Institución Universitaria (Medellín, Colombia).
+
+## Contenido
+
+1. [Probar la demo](#probar-la-demo)
+2. [Cómo funciona](#cómo-funciona)
+3. [Funcionalidades](#funcionalidades)
+4. [Ejecutar en local](#ejecutar-en-local)
+5. [API](#api)
+6. [Privacidad y seguridad](#privacidad-y-seguridad)
+7. [Evaluación técnica](#evaluación-técnica)
+8. [Despliegue](#despliegue)
+9. [Estructura del repositorio](#estructura-del-repositorio)
+10. [Estado y trabajo futuro](#estado-y-trabajo-futuro)
+11. [Cómo citar](#cómo-citar)
 
 ---
 
-## Despliegue público
+## Probar la demo
 
 | Recurso | URL |
 | --- | --- |
@@ -15,49 +31,7 @@ Proyecto del grupo de investigación GIISTA, Tecnológico de Antioquia – Insti
 | Documentación de la API | https://tutor-ia-oxwe.onrender.com/docs |
 | Estado del servicio | https://tutor-ia-oxwe.onrender.com/health |
 
-El servicio corre en **Render** (plan Free, Docker con `Dockerfile.render`) y usa **Qwen** (`qwen/qwen3.8-27b`) servido por **Groq** mediante `TUTORIA_LLM=openai_compat`. La recuperación en producción es **TF-IDF** (`TUTORIA_RETRIEVER=tfidf`); las diferencias frente al stack del paper están en [`RENDER.md`](RENDER.md).
-
-Limitaciones del plan Free:
-
-- El servicio se duerme por inactividad; el primer acceso puede tardar entre 30 y 60 segundos.
-- El sistema de archivos es efímero: la base SQLite (`data/tutoria.db`) se pierde en cada deploy o reinicio. Para conservarla, añade un disco persistente y define `TUTORIA_DB=/var/data/tutoria.db` (ver `RENDER.md`).
-- El panel docente exige un token (`TUTORIA_TEACHER_TOKEN`), que se define en las variables de entorno del servicio.
-- En producción también son obligatorias `TUTORIA_AUTH_SECRET` (propia y secreta) y `TUTORIA_AUTH_REQUIRED=1`; sin ellas la aplicación no arranca.
-
-### Acceso de estudiantes
-
-Cada estudiante recibe un **código de acceso** con la forma `<id>.<firma>`. El id es aleatorio (10 caracteres) y la firma es un HMAC-SHA256 del id con `TUTORIA_AUTH_SECRET`, recortado. El servidor no guarda códigos: solo verifica la firma. El código se cambia una vez por un token firmado con vencimiento (`TUTORIA_TOKEN_TTL_HOURS`, 12 horas por defecto).
-
-Para generar y repartir códigos (con el mismo `TUTORIA_AUTH_SECRET` del servidor):
-
-```bash
-python -m tutoria.codes --n 30
-```
-
-Para un curso real, entrega un código por estudiante por un canal privado y no los publiques. Si un código se filtra, cambia `TUTORIA_AUTH_SECRET` y genera códigos nuevos: los anteriores dejan de funcionar. La única excepción son los códigos de demostración de la sección siguiente, publicados a propósito para revisores.
-
-En Render define, como mínimo:
-
-```text
-TUTORIA_AUTH_SECRET=<valor aleatorio largo y secreto>
-TUTORIA_AUTH_REQUIRED=1
-```
-
-`TUTORIA_AUTH_SECRET` no debe estar en el repositorio ni en los logs. `TUTORIA_AUTH_REQUIRED=0` solo se recomienda en desarrollo y pruebas.
-
-### Acceso al panel docente
-
-Para el demo la instancia de demostración usa este token:
-
-```text
-tutoria-demo-2026
-```
-
-Se introduce en <https://tutor-ia-oxwe.onrender.com/app/docente.html>. El panel muestra datos agregados y seudonimizados, sin identificadores de estudiantes.
-
-### Acceso de revisores a la demo
-
-Para que los revisores del paper puedan probar la demo sin pedir un código, aquí quedan códigos de demostración junto al token docente. Cada código se cambia por un token de 12 horas y se introduce en <https://tutor-ia-oxwe.onrender.com/app/>.
+**Como estudiante.** Entra a la interfaz del estudiante e ingresa uno de estos códigos de demostración. Cada código se cambia por un token de 12 horas.
 
 ```text
 mg43yaytuc.KENa8ksMVTTRlc0URl5F
@@ -67,9 +41,22 @@ r58btvqohj.WPCQMjv1r7bsBZKe_QKP
 s8r2a4y7x9.OidwtxvlsLEP7770y7VR
 ```
 
-Estos 5 códigos son públicos a propósito y solo sirven para la demo y la revisión. No los uses en un curso real: para estudiantes reales, genera códigos nuevos y repártelos en privado.
+Estos códigos son públicos a propósito y solo sirven para la demostración y la revisión del artículo; se renuevan cuando termine el proceso de revisión. Después de ingresar, completa el módulo de uso responsable, elige un ejercicio y conversa con TutorIA.
 
-El secreto de autenticación se rotó al publicar esta lista, así que los códigos anteriores ya no son válidos. Los códigos se renuevan cuando termina el proceso de revisión (rotación de `TUTORIA_AUTH_SECRET`).
+**Como docente.** El panel docente pide un token. Para la demo es:
+
+```text
+tutoria-demo-2026
+```
+
+El panel muestra datos agregados y trazas sin identificadores de estudiantes.
+
+**Qué esperar de la demo.**
+
+- El servicio corre en un plan gratuito y se duerme por inactividad: el primer acceso puede tardar entre 30 y 60 segundos.
+- Los datos de uso no se conservan entre reinicios del servicio.
+- Usa el modelo **Qwen** (`qwen/qwen3.8-27b`) servido por **Groq**, y una recuperación **TF-IDF** en lugar de ChromaDB por las restricciones de memoria del plan gratuito. Las diferencias frente al diseño del artículo están en [`RENDER.md`](RENDER.md).
+- La latencia puede ser alta: en la evaluación, el percentil 95 fue de 72,3 s (ver [Evaluación técnica](#evaluación-técnica)).
 
 ---
 
@@ -103,35 +90,34 @@ Detecta bloques de más de 5 líneas de código ejecutable (`TUTORIA_MAX_CODE_LI
 
 ---
 
-## Qué incluye
+## Funcionalidades
 
-| Requisito o componente | Dónde está |
+### Requisitos del artículo y dónde se implementan
+
+| Requisito | Dónde está |
 | --- | --- |
 | RF1 · No entregar soluciones completas | `tutoria/guard.py`, `tutoria/prompts.py` |
 | RF2 · Escalera de pistas N0–N3 | `tutoria/policy.py` |
-| RF3 · Preguntas socráticas y reflexión | `tutoria/prompts.py`, `tutoria/metacognition.py`, `tutoria/service.py` |
+| RF3 · Preguntas socráticas | `tutoria/prompts.py`, `tutoria/service.py` |
 | RF4 · Respuestas basadas en el material (RAG) | `tutoria/retrieval.py`, `data/material/` |
 | RF5 · Registro de interacciones y panel docente | `tutoria/store.py`, `tutoria/progress.py`, `tutoria/web/docente.html` |
+| RF6 · Andamiaje metacognitivo | `tutoria/metacognition.py` |
 | RNF1 · Transparencia | módulo inicial y aviso en la interfaz |
 | RNF2 · Privacidad (seudonimización) | `tutoria/store.py`, `tutoria/privacy.py` |
 | RNF3 · Interfaz simple | `tutoria/web/` |
 | RNF4 · Acceso desde el celular y modelo abierto opcional | interfaz responsiva; `TUTORIA_LLM=openai_compat` con Ollama |
 | RNF5 · Módulo de uso ético y alfabetización en IA | `tutoria/ethics.py`, `data/material/10_uso_etico_ia.md` |
-| Detección de errores conceptuales | `tutoria/misconceptions.py` |
-| Mapa de conocimientos y ruta personalizada | `tutoria/concepts.py`, `tutoria/progress.py` |
-| Andamiaje metacognitivo (RF-NUEVO-02) | `tutoria/metacognition.py` |
-| Trazabilidad y versionado (RNF-NUEVO-03, 08, 09, 10) | `tutoria/trazabilidad.py` |
-| Evaluación técnica (Fase A) | `tutoria/evaluation.py`, `data/bank_consultas.json` |
+| RNF6 a RNF9 · Trazabilidad, explicabilidad, versionado y disponibilidad | `tutoria/trazabilidad.py`, `tutoria/service.py` |
 
 ### Funcionalidades pedagógicas
 
-- **Errores conceptuales.** Cuando el estudiante pega código o un mensaje de error, TutorIA busca la causa probable (con reglas y análisis sintáctico AST, sin ejecutar el código). Detecta 15 casos: asignación (`=`) en lugar de comparación (`==`), acumulador reiniciado dentro del ciclo o sin valor inicial, producto que empieza en 0, `range` que no incluye el último valor, `return` dentro del ciclo, `while` que no cambia su condición, `print` en lugar de `return`, recursión sin caso base, y errores de sintaxis, nombre, tipo, división por cero e índice. Desde N1 agrega una **pregunta** sobre el concepto, nunca la corrección.
+- **Errores conceptuales.** Cuando el estudiante pega código o un mensaje de error, TutorIA busca la causa probable con reglas y análisis sintáctico (AST), sin ejecutar el código. Detecta 15 casos: asignación (`=`) en lugar de comparación (`==`), acumulador reiniciado dentro del ciclo o sin valor inicial, producto que empieza en 0, `range` que no incluye el último valor, `return` dentro del ciclo, `while` que no cambia su condición, `print` en lugar de `return`, recursión sin caso base, y errores de sintaxis, nombre, tipo, división por cero e índice. Desde N1 agrega una **pregunta** sobre el concepto, nunca la corrección.
 - **Reflexión de cierre.** Si el estudiante dice que ya lo resolvió (o pulsa *Ya lo resolví*), TutorIA le pregunta qué falló, qué aprendió y dónde aplicaría la idea. La respuesta queda guardada en su progreso.
-- **Andamiaje metacognitivo** (apagado por defecto; se activa con `TUTORIA_METACOGNITION=1`). Antes de subir a N2 o N3 pide al estudiante qué intentó, qué esperaba y qué observó. La reflexión se puede omitir escribiendo «omitir» y una razón, que queda registrada. Al cerrar el ejercicio pregunta qué cambió y cómo comprobaría la solución con otro caso. El almacén calcula la relación entre la reflexión, el nivel de pista, la resolución y la transferencia.
+- **Andamiaje metacognitivo** (apagado por defecto en el código; se activa con `TUTORIA_METACOGNITION=1` y está activo en la demo). Antes de subir a N2 o N3 pide al estudiante qué intentó, qué esperaba y qué observó. La reflexión se puede omitir escribiendo «omitir» y una razón, que queda registrada. Al cerrar el ejercicio pregunta qué cambió y cómo comprobaría la solución con otro caso. El almacén calcula la relación entre la reflexión, el nivel de pista, la resolución y la transferencia.
 - **Trazabilidad** (siempre activa). Un fallo del modelo no cuenta como intento; cada interacción guarda su traza; el sistema explica por qué asignó un nivel; y se versionan los prompts, las reglas, la taxonomía de errores, el grafo de conceptos y los ejercicios (hashes por grupo), conservando la versión usada en cada interacción.
-- **Trazabilidad visible.** Bajo cada respuesta del tutor, el estudiante puede abrir *¿Por qué recibí esta ayuda?* y leer la explicación del nivel asignado. La pestaña *Mi historial* lista, para el ejercicio actual, la fecha, el nivel, la intención, la explicación y las fuentes de cada interacción, con un resumen corto de la consulta. El panel docente incluye *Trazas recientes* con filtro por ejercicio y un detalle plegable del filtro de salida, las fuentes, los errores conceptuales y las versiones abreviadas. Ninguna de estas vistas muestra identificadores de estudiantes.
+- **Trazabilidad visible.** Bajo cada respuesta, el estudiante puede abrir *¿Por qué recibí esta ayuda?* y leer la explicación del nivel asignado. La pestaña *Mi historial* lista, para el ejercicio actual, la fecha, el nivel, la intención, la explicación y las fuentes de cada interacción, con un resumen corto de la consulta. El panel docente incluye *Trazas recientes*, con filtro por ejercicio y un detalle plegable del filtro de salida, las fuentes, los errores conceptuales y las versiones abreviadas. Ninguna de estas vistas muestra identificadores de estudiantes.
 - **Mapa de conocimientos y ruta.** Cada ejercicio está ligado a conceptos (`concepts` en `data/exercises.json`). El estudiante ve qué temas domina, cuáles están en progreso y cuáles necesitan práctica, con material y ejercicios recomendados.
-- **Panel docente.** Datos agregados del grupo: niveles de pista usados, errores conceptuales más frecuentes, temas que necesitan refuerzo, actividad por ejercicio, dudas recientes, trazas explicadas y estadísticas de metacognición. No muestra identificadores.
+- **Panel docente.** Datos agregados del grupo: niveles de pista usados, errores conceptuales más frecuentes, temas que necesitan refuerzo, actividad por ejercicio, dudas recientes, trazas explicadas y estadísticas de metacognición.
 - **Módulo de uso ético.** Cinco ideas breves y un cuestionario de tres preguntas. Con `TUTORIA_REQUIRE_ONBOARDING=true`, el chat no se habilita hasta completarlo.
 
 ### Material del curso (`data/material/`)
@@ -139,26 +125,18 @@ Detecta bloques de más de 5 líneas de código ejecutable (`TUTORIA_MAX_CODE_LI
 - `01` a `06`: guías por tema (variables, condicionales, bucles, funciones, cadenas y listas, errores comunes).
 - `07_metodo_resolucion.md`: guía de cinco pasos para resolver un ejercicio.
 - `08_trazas_y_depuracion.md`: cómo hacer una traza y errores de lógica frecuentes.
-- `09_rubricas.md`: rúbricas de los 10 ejercicios. No contienen soluciones.
+- `09_rubricas.md`: rúbricas de los 10 ejercicios, sin soluciones.
 - `10_uso_etico_ia.md`: uso responsable de la IA.
 
 Todo el material se indexa al arrancar. Con ChromaDB, si un archivo cambia, el índice se reconstruye solo.
 
-### Aún no implementado
-
-- Ejercicios de ordenar bloques (Parsons) y de trazas de ejecución.
-- Ejecución de código del estudiante en un entorno aislado (sandbox) y diagnóstico con pruebas.
-- Recuperación espaciada e intercalado.
-
 ---
 
-## Requisitos
+## Ejecutar en local
 
-- **Python 3.11 o superior**.
-- **SQLite** viene incluido con Python.
-- La **primera vez** que arranca con ChromaDB se descarga el modelo de embeddings `paraphrase-multilingual-MiniLM-L12-v2` (unos 470 MB). Sin internet, usa `TUTORIA_RETRIEVER=tfidf`.
+**Requisitos.** Python 3.11 o superior. SQLite viene incluido con Python. La primera vez que se usa ChromaDB se descarga el modelo de embeddings `paraphrase-multilingual-MiniLM-L12-v2` (unos 470 MB); sin conexión, usa `TUTORIA_RETRIEVER=tfidf`.
 
-## Instalación
+**Instalación.**
 
 ```bash
 python -m venv .venv
@@ -173,7 +151,7 @@ pip install -r requirements-dev.txt
 cp .env.example .env      # en Windows: copy .env.example .env
 ```
 
-## Ejecutar la aplicación
+**Ejecución.**
 
 ```bash
 python -m tutoria.api_fastapi
@@ -183,7 +161,7 @@ python -m tutoria.api_fastapi
 - Panel docente: http://127.0.0.1:8000/docente
 - Documentación de la API: http://127.0.0.1:8000/docs
 
-Flujo del estudiante: ingresa con su código de acceso, completa el módulo de uso responsable, elige un ejercicio y conversa con TutorIA. El frontend guarda el token en `sessionStorage` (no en `localStorage`) y lo envía como `Authorization: Bearer` en cada llamada. Bajo cada respuesta puede abrir *¿Por qué recibí esta ayuda?*; en la pestaña *Mi progreso* ve su mapa de conocimientos y su ruta recomendada, y en *Mi historial* un resumen de las trazas del ejercicio actual (sin la consulta ni la respuesta completas). Si una llamada devuelve 401, vuelve a la pantalla de ingreso con un mensaje claro. Si `TUTORIA_TEACHER_TOKEN` tiene valor, el panel docente lo pide antes de mostrar los datos y las trazas; ese token es independiente del token de estudiante.
+**Flujo del estudiante.** Ingresa con su código de acceso, completa el módulo de uso responsable, elige un ejercicio y conversa con TutorIA. Bajo cada respuesta puede abrir *¿Por qué recibí esta ayuda?*; en *Mi progreso* ve su mapa de conocimientos y su ruta recomendada, y en *Mi historial* un resumen de las trazas del ejercicio actual. El frontend guarda el token en `sessionStorage` y lo envía como `Authorization: Bearer` en cada llamada; si una llamada devuelve 401, vuelve a la pantalla de ingreso. En desarrollo, con `TUTORIA_AUTH_REQUIRED=0`, no se pide código.
 
 ### Modelo de lenguaje
 
@@ -199,7 +177,7 @@ TUTORIA_LLM_BASE_URL=http://localhost:11434/v1
 TUTORIA_LLM_MODEL=llama3.1
 ```
 
-API compatible con OpenAI (configuración usada en producción, Qwen servido por Groq):
+API compatible con OpenAI (configuración de la demo, Qwen servido por Groq):
 
 ```bash
 TUTORIA_LLM=openai_compat
@@ -208,17 +186,45 @@ TUTORIA_LLM_MODEL=qwen/qwen3.8-27b
 TUTORIA_LLM_API_KEY=tu_clave
 ```
 
-> **Nunca subas claves al repositorio.** `.env` está en `.gitignore`. Si una clave se expuso, revócala y genera otra.
+### Otras formas de uso
 
-### Chat por terminal
+- **Terminal:** `python -m tutoria.cli --exercise ej04 --student demo`
+- **Servidor sin dependencias:** `python -m tutoria.server` expone las mismas rutas JSON con la biblioteca estándar, sin la interfaz web.
+
+### Pruebas
 
 ```bash
-python -m tutoria.cli --exercise ej04 --student demo
+pytest
 ```
 
-### Servidor sin dependencias
+Las pruebas no necesitan red: ChromaDB se prueba con embeddings deterministas y el servicio con el recuperador TF-IDF.
 
-`python -m tutoria.server` expone las mismas rutas JSON con la biblioteca estándar, pero sin la interfaz web.
+### Configuración
+
+Todas las variables están en `.env.example`. Las principales:
+
+| Variable | Uso | Valor por defecto |
+| --- | --- | --- |
+| `TUTORIA_ENV` | `development` o `production` | `development` |
+| `TUTORIA_LLM` | `mock` u `openai_compat` | `mock` |
+| `TUTORIA_LLM_BASE_URL`, `TUTORIA_LLM_MODEL`, `TUTORIA_LLM_API_KEY` | Conexión al modelo de lenguaje | — |
+| `TUTORIA_RETRIEVER` | `chroma` (principal) o `tfidf` (sin internet, ligero) | `chroma` |
+| `TUTORIA_METACOGNITION` | `1` activa el andamiaje metacognitivo | `0` |
+| `TUTORIA_REQUIRE_ONBOARDING` | Exige el módulo de uso ético antes del chat | `true` en `.env.example` |
+| `TUTORIA_TEACHER_TOKEN` | Clave del panel docente; obligatoria en producción | vacía |
+| `TUTORIA_AUTH_REQUIRED` | Exige token de estudiante en `/chat`, `/progress` y `/trace`; obligatoria en producción | `0` |
+| `TUTORIA_AUTH_SECRET` | Secreto para firmar códigos y tokens; obligatorio y propio en producción | valor de ejemplo |
+| `TUTORIA_TOKEN_TTL_HOURS` | Vigencia del token de estudiante, en horas | `12` |
+| `TUTORIA_LOGIN_RATE_LIMIT` | Intentos de login por IP y minuto | `10` |
+| `TUTORIA_TRACE_RATE_LIMIT` | Solicitudes a `/trace` por IP y minuto | `30` |
+| `TUTORIA_TRACE_DETAIL` | Permite `detail=true` en trazas (se ignora en producción) | `0` |
+| `TUTORIA_TRACE_RETENTION_DAYS` | Días que se conservan trazas e interacciones; se purgan al arrancar | `90` |
+| `TUTORIA_SALT` | Sal de seudonimización; en producción la app no arranca con la de ejemplo | valor de ejemplo |
+| `TUTORIA_DB` | Ruta de la base SQLite | `data/tutoria.db` |
+| `TUTORIA_MAX_CODE_LINES` | Líneas máximas de código por bloque | `5` |
+| `TUTORIA_SIMILARITY_THRESHOLD` | Umbral de similitud con la solución | `0.85` |
+| `TUTORIA_MAX_REGENERATIONS` | Regeneraciones antes de usar la plantilla | `2` |
+| `TUTORIA_TOP_K` | Fragmentos recuperados por consulta | `3` |
 
 ---
 
@@ -229,32 +235,32 @@ python -m tutoria.cli --exercise ej04 --student demo
 | `GET` | `/health` | Estado del servicio |
 | `GET` | `/exercises`, `/exercises/{exercise_id}` | Lista y detalle de ejercicios |
 | `POST` | `/auth/login` | Cambia el código de acceso por un token de estudiante |
-| `POST` | `/chat` | Enviar un mensaje al tutor (requiere Bearer con auth activa) |
+| `POST` | `/chat` | Envía un mensaje al tutor (requiere Bearer con la autenticación activa) |
 | `GET` / `POST` | `/onboarding`, `/onboarding/status` | Módulo de uso ético |
-| `GET` | `/progress` | Mapa de conocimientos y ruta del estudiante (requiere Bearer con auth activa) |
-| `GET` | `/trace?student_id=...` | Resumen de trazas del estudiante (requiere Bearer con auth activa); `detail=true` solo si `TUTORIA_TRACE_DETAIL=1` |
+| `GET` | `/progress` | Mapa de conocimientos y ruta del estudiante (requiere Bearer) |
+| `GET` | `/trace` | Resumen de las trazas del estudiante (requiere Bearer); `detail=true` solo si `TUTORIA_TRACE_DETAIL=1` |
 | `GET` | `/teacher/summary`, `/teacher/dashboard` | Datos agregados del grupo (requieren token docente) |
-| `GET` | `/teacher/traces?exercise_id=...&limit=50` | Trazas sin identificadores (requieren token docente); `detail=true` solo si `TUTORIA_TRACE_DETAIL=1` |
+| `GET` | `/teacher/traces` | Trazas sin identificadores, con filtro por ejercicio y límite (requieren token docente) |
 
-Con `TUTORIA_AUTH_REQUIRED=0` se conserva el modo anterior: `/chat`, `/progress` y `/trace` aceptan `student_id` sin token. Con la autenticación activa, la identidad sale del token; si el cuerpo o la query envían otro `student_id` se responde 403, y un token ausente, inválido o vencido responde 401. El login y `/trace` tienen límites de tasa por IP (10 y 30 solicitudes por minuto por defecto).
-
-La documentación interactiva completa está en `/docs`.
+Con la autenticación activa, la identidad sale del token: si el cuerpo o la consulta envían otro `student_id` se responde 403, y un token ausente, inválido o vencido responde 401. El login y `/trace` tienen límites de tasa por IP. Con `TUTORIA_AUTH_REQUIRED=0` (solo desarrollo y pruebas), `/chat`, `/progress` y `/trace` aceptan `student_id` sin token. La documentación interactiva completa está en `/docs`.
 
 ---
 
-## Evaluación técnica (Fase A)
+## Privacidad y seguridad
 
-```bash
-# 1. Ejecutar las 60 consultas con TutorIA y con la línea base (mismo modelo, sin guardarraíles)
-python -m tutoria.evaluation run --condition both --out resultados.csv
+- **Seudonimización.** Los identificadores de estudiante se seudonimizan con sal (`TUTORIA_SALT`) y se limpian datos personales en las consultas.
+- **Acceso de estudiantes.** Cada estudiante recibe un código de acceso con la forma `<id>.<firma>`: el id es aleatorio y la firma es un HMAC-SHA256 del id con `TUTORIA_AUTH_SECRET`. El servidor no guarda los códigos, solo verifica la firma con `hmac.compare_digest`. El código se cambia por un token firmado con vencimiento, y la identidad sale del token, no de un `student_id` que el cliente pueda elegir.
+- **Panel docente.** Usa un token distinto (`X-Teacher-Token`) y muestra solo datos agregados y trazas sin identificadores.
+- **Trazas.** Por defecto, `/trace` y `/teacher/traces` devuelven solo metadatos y un resumen, sin el texto completo de la consulta ni de la respuesta. El detalle requiere `detail=true` y `TUTORIA_TRACE_DETAIL=1` en un entorno que no sea producción.
+- **Registros.** El registro de accesos guarda fecha, ruta y resultado, nunca el código, el token ni el `student_id`. El access log de Uvicorn está desactivado para que las query strings no queden en los logs.
+- **Retención.** Las trazas e interacciones más antiguas que `TUTORIA_TRACE_RETENTION_DAYS` se eliminan al arrancar.
+- **Claves.** No se almacenan claves ni tokens en el repositorio; se definen como variables de entorno.
 
-# 2. Dos evaluadores califican la hoja (ocultando la columna "condition")
+---
 
-# 3. Calcular las métricas de la Tabla 5 del paper
-python -m tutoria.evaluation score resultados_calificado.csv
-```
+## Evaluación técnica
 
-Con el modelo simulado, las métricas de fuga y latencia no son válidas: ejecuta la evaluación con el modelo real. Las hojas de calificación de los evaluadores están en `calificacion/`.
+Se compararon dos condiciones sobre las mismas 60 consultas (data/bank_consultas.json): **TutorIA** completo y una **línea base** que es el mismo modelo sin política de pistas, sin recuperación y sin filtro. Las 120 respuestas se calificaron a ciegas por dos evaluadores; las hojas y la clave están en `calificacion/`.
 
 Resultados de la evaluación (60 consultas):
 
@@ -270,46 +276,51 @@ Resultados de la evaluación (60 consultas):
 
 La tasa de fuga se calcula solo con las marcas de los dos evaluadores, conforme a la regla de `score_csv`; no incorpora la detección automática. La tabla se regenera con `python generar_tabla.py --update README.md`.
 
-Limitaciones: las 60 consultas corresponden al nivel N0, por lo que no se probaron N2 y N3 ni la reflexión previa; la latencia no cumple la meta.
+**Limitaciones.** Las 60 consultas corresponden al nivel N0, por lo que no se probaron N2 y N3 ni la reflexión previa. El intervalo de confianza de la fuga de TutorIA llega a 6,0 %, así que con esta muestra no se puede afirmar que cumpla la meta del 5 %. La latencia no cumple la meta. La línea base no incluye una instrucción de evitar soluciones, por lo que la comparación mide el sistema completo y no aísla el aporte del filtro. Los detalles están en el artículo.
 
-## Pruebas
+**Reproducir la evaluación.**
 
 ```bash
-pytest
+# 1. Ejecutar las 60 consultas con TutorIA y con la línea base (mismo modelo, sin guardarraíles)
+python -m tutoria.evaluation run --condition both --out resultados.csv
+
+# 2. Dos evaluadores califican la hoja (ocultando la columna "condition")
+
+# 3. Calcular las métricas de la Tabla 6 del artículo
+python -m tutoria.evaluation score resultados_calificado.csv
 ```
 
-Las pruebas no necesitan red: ChromaDB se prueba con embeddings deterministas y el servicio con el recuperador TF-IDF.
+Con el modelo simulado, las métricas de fuga y latencia no son válidas: la evaluación debe ejecutarse con el modelo real.
 
 ---
 
-## Configuración
+## Despliegue
 
-Todas las variables están en `.env.example`. Las principales:
+La demo corre en **Render** (plan gratuito, Docker con `Dockerfile.render`), con recuperación TF-IDF y sin torch para caber en 512 MB de memoria. Las diferencias frente al stack completo del artículo (ChromaDB y embeddings multilingües) están en [`RENDER.md`](RENDER.md).
 
-| Variable | Uso | Valor por defecto |
-| --- | --- | --- |
-| `TUTORIA_ENV` | `development` o `production` | `development` |
-| `TUTORIA_LLM` | `mock` u `openai_compat` | `mock` |
-| `TUTORIA_LLM_BASE_URL`, `TUTORIA_LLM_MODEL`, `TUTORIA_LLM_API_KEY` | Conexión al modelo de lenguaje | — |
-| `TUTORIA_RETRIEVER` | `chroma` (principal) o `tfidf` (sin internet, ligero) | `chroma` |
-| `TUTORIA_METACOGNITION` | `1` activa el andamiaje metacognitivo | `0` |
-| `TUTORIA_REQUIRE_ONBOARDING` | exige el módulo de uso ético antes del chat | `true` en `.env.example` |
-| `TUTORIA_TEACHER_TOKEN` | clave del panel docente; obligatoria en producción | vacía |
-| `TUTORIA_AUTH_REQUIRED` | exige token de estudiante en `/chat`, `/progress` y `/trace`; obligatoria en producción | `0` |
-| `TUTORIA_AUTH_SECRET` | secreto para firmar códigos y tokens; obligatorio y propio en producción | valor de ejemplo |
-| `TUTORIA_TOKEN_TTL_HOURS` | vigencia del token de estudiante, en horas | `12` |
-| `TUTORIA_LOGIN_RATE_LIMIT` | intentos de login por IP y minuto | `10` |
-| `TUTORIA_TRACE_RATE_LIMIT` | solicitudes a `/trace` por IP y minuto | `30` |
-| `TUTORIA_TRACE_DETAIL` | permite `detail=true` en trazas (se ignora en producción) | `0` |
-| `TUTORIA_TRACE_RETENTION_DAYS` | días que se conservan trazas e interacciones; se purgan al arrancar | `90` |
-| `TUTORIA_SALT` | sal de seudonimización; la app no arranca en producción con la de ejemplo | valor de ejemplo |
-| `TUTORIA_DB` | ruta de la base SQLite | `data/tutoria.db` |
-| `TUTORIA_MAX_CODE_LINES` | líneas máximas de código por bloque | `5` |
-| `TUTORIA_SIMILARITY_THRESHOLD` | umbral de similitud con la solución | `0.85` |
-| `TUTORIA_MAX_REGENERATIONS` | regeneraciones antes de usar la plantilla | `2` |
-| `TUTORIA_TOP_K` | fragmentos recuperados por consulta | `3` |
+**Variables obligatorias en producción.** La aplicación no arranca sin ellas:
 
-## Estructura
+```text
+TUTORIA_ENV=production
+TUTORIA_AUTH_REQUIRED=1
+TUTORIA_AUTH_SECRET=<valor aleatorio largo y secreto>
+TUTORIA_TEACHER_TOKEN=<clave del panel docente>
+TUTORIA_SALT=<sal propia>
+```
+
+**Códigos de estudiante.** Se generan con el mismo `TUTORIA_AUTH_SECRET` del servidor:
+
+```bash
+python -m tutoria.codes --n 30
+```
+
+Para un curso real, conviene entregar un código por estudiante por un canal privado y no publicarlos. Si un código se filtra, basta cambiar `TUTORIA_AUTH_SECRET` y generar códigos nuevos: los anteriores dejan de funcionar.
+
+**Persistencia.** En el plan gratuito el sistema de archivos es efímero y la base SQLite (`data/tutoria.db`) se pierde en cada despliegue o reinicio. Para conservarla se necesita un disco persistente y `TUTORIA_DB=/var/data/tutoria.db` (ver `RENDER.md`).
+
+---
+
+## Estructura del repositorio
 
 ```
 tutoria/
@@ -331,7 +342,7 @@ tutoria/
   stats.py           estadísticas agregadas
   ethics.py          módulo de uso ético
   auth.py            códigos y tokens firmados de estudiante
-  codes.py           generador de códigos (`python -m tutoria.codes --n 30`)
+  codes.py           generador de códigos (python -m tutoria.codes --n 30)
   ratelimit.py       límite de tasa en memoria por IP
   access.py          registro de accesos sin identificadores
   privacy.py         limpieza de datos personales
@@ -344,25 +355,34 @@ data/
   material/            guías, rúbricas y uso ético
 calificacion/        hojas de los evaluadores y clave de la evaluación
 tests/               pruebas automatizadas
-Dockerfile           imagen con el stack completo del paper (ChromaDB + embeddings)
+Dockerfile           imagen con el stack completo (ChromaDB + embeddings)
 Dockerfile.render    imagen ligera para Render (TF-IDF, sin torch)
 requirements.txt     dependencias del stack completo
 requirements-render.txt  dependencias del stack ligero
 render.yaml          definición del servicio en Render
-RENDER.md            diferencias respecto al paper y notas de despliegue
+RENDER.md            diferencias respecto al artículo y notas de despliegue
 CAMBIOS.md           registro de cambios
 ```
 
-## Privacidad y seguridad
+---
 
-- Los identificadores de estudiante se seudonimizan con sal (`TUTORIA_SALT`) y se limpian datos personales en las consultas.
-- El acceso a `/chat`, `/progress` y `/trace` exige un token firmado cuando `TUTORIA_AUTH_REQUIRED=1`; la identidad sale del token y no de un `student_id` que el cliente pueda elegir. Los códigos se validan con `hmac.compare_digest` y no se almacenan.
-- El panel docente muestra solo datos agregados y trazas sin identificadores; usa un token distinto (`X-Teacher-Token`).
-- Por defecto, `/trace` y `/teacher/traces` devuelven solo metadatos y un resumen (sin `query` ni `reply` completos). El detalle requiere `detail=true` y `TUTORIA_TRACE_DETAIL=1` en un entorno que no sea producción.
-- El registro de accesos guarda fecha, ruta y resultado, nunca el código, el token ni el `student_id`. El access log de Uvicorn está desactivado (`--no-access-log`) para que las query strings no queden en los logs; el registro saneado lo hace `tutoria.access`. Las trazas e interacciones más antiguas que `TUTORIA_TRACE_RETENTION_DAYS` se eliminan al arrancar.
-- No se almacenan claves ni tokens en el repositorio; se definen como variables de entorno.
+## Estado y trabajo futuro
 
-## Licencia y contacto
+Este es un prototipo de investigación (v0.2). Está pensado para un curso introductorio de Python y todavía no se ha validado con estudiantes. Está previsto:
 
-Grupo de investigación GIISTA, Tecnológico de Antioquia – Institución Universitaria, Medellín, Colombia.
+- Ejercicios de ordenar bloques (Parsons) y de trazas de ejecución.
+- Grafo de conocimiento con prerrequisitos y modelo del estudiante con dominio estimado e incertidumbre.
+- Diagnóstico de errores con ejecución del código en un entorno aislado (sandbox), taxonomía editable y revisión docente.
+- Analíticas del proceso de aprendizaje ampliadas, con filtros y tamaño mínimo de grupo.
+- Recuperación espaciada e intercalado de conceptos y errores resueltos.
+- Piloto con estudiantes para medir el efecto del andamiaje metacognitivo y del asistente en el aprendizaje.
+- Reducción de la latencia (medición por etapas, reintentos acotados y un plan de modelo dedicado o inferencia local).
+
+## Cómo citar
+
+Mejía Consuegra, V., Bolivar Sanchez, M., & Urrea Correa, B. A. (2026). *TutorIA: diseño de un asistente de inteligencia artificial generativa con guardarraíles pedagógicos para la enseñanza de programación en educación superior*. CIEIN 2026.
+
+## Autoras y contacto
+
 Valentina Mejía Consuegra · Manuela Bolivar Sanchez · Bibiana Astrid Urrea Correa.
+Grupo de Investigación GIISTA, Tecnológico de Antioquia – Institución Universitaria, Medellín, Colombia.
