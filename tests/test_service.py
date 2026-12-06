@@ -49,12 +49,14 @@ def test_llm_failure_degrades_to_template(make_service):
     assert service.store.summary()["llm_errors"] == 1
 
 
-def test_off_topic_does_not_generate_or_count(make_service):
+def test_off_topic_uses_chat_and_does_not_count(make_service):
     service, llm = make_service()
     r = service.handle("ana", "ej04", "hola, buenas tardes")
     assert r.intent == "otra" and r.level is None and not r.used_template
-    # Solo pudo llamarse al clasificador de respaldo, nunca a la generación de la respuesta.
-    assert all("CLASIFICADOR" in c["system"] for c in llm.calls)
+    # Una llamada al clasificador y otra al chat; nunca a la generación de una respuesta socrática.
+    assert len(llm.calls) == 2
+    assert "CLASIFICADOR" in llm.calls[0]["system"]
+    assert "CLASIFICADOR" not in llm.calls[1]["system"] and "Eres TutorIA" in llm.calls[1]["system"]
     assert service.handle("ana", "ej04", STUDENT_BUG).level == "N0 · Diagnóstico"   # no consumió intentos
 
 
