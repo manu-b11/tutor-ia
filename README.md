@@ -41,7 +41,7 @@ r58btvqohj.WPCQMjv1r7bsBZKe_QKP
 s8r2a4y7x9.OidwtxvlsLEP7770y7VR
 ```
 
-Estos códigos son públicos a propósito y solo sirven para la demostración y la revisión del artículo; se renuevan cuando termine el proceso de revisión. Después de ingresar, completa el módulo de uso responsable, elige un ejercicio y conversa con TutorIA.
+Estos códigos son públicos a propósito y solo sirven para la demostración; pueden renovarse sin previo aviso. Para un curso real, deben generarse códigos propios (ver [Despliegue](#despliegue)). Después de ingresar, completa el módulo de uso responsable, elige un ejercicio y conversa con TutorIA.
 
 **Como docente.** El panel docente pide un token. Para la demo es:
 
