@@ -9,7 +9,8 @@
 - **Resumen por defecto.** `/trace` y `/teacher/traces` ya no devuelven `query` ni `reply` completos salvo `detail=true` con `TUTORIA_TRACE_DETAIL=1` en un entorno no productivo.
 - **Límites, registro y retención.** `/trace` permite 30 solicitudes por IP y minuto. El registro de accesos guarda ruta y resultado, sin códigos ni `student_id`; el access log de Uvicorn se desactiva para no registrar query strings. `TUTORIA_TRACE_RETENTION_DAYS` (90 por defecto) borra trazas e interacciones antiguas al arrancar.
 - **Frontend.** La pantalla de ingreso pide el código, guarda el token en `sessionStorage` y lo envía en todas las llamadas. Un 401 vuelve al ingreso con un mensaje claro. El panel docente mantiene su `X-Teacher-Token` y solicita `detail=true` cuando el backend lo permite.
-- **Demo para revisores.** El README publica códigos de acceso de demostración junto al token docente, para que los revisores del paper entren sin pedirlos. Son códigos públicos a propósito y solo válidos para la demo; en un curso real se rotan el secreto y los códigos.
+- **Demo para revisores.** El README publica 5 códigos de acceso de demostración junto al token docente, para que los revisores del paper entren sin pedirlos. Son códigos públicos a propósito y solo válidos para la demo; en un curso real se rotan el secreto y los códigos.
+- **Rotación del secreto.** La lista de demostración se redujo a 5 códigos y se rotó `TUTORIA_AUTH_SECRET`; los códigos publicados antes de la rotación ya no validan.
 - **Variables en Render.** La demo define `TUTORIA_AUTH_REQUIRED=1` y un `TUTORIA_AUTH_SECRET` propio en el panel del servicio. Esos valores no están en `render.yaml` y deben conservarse al redesplegar; sin ellos la aplicación no arranca en producción.
 
 ## Trazabilidad visible en la interfaz

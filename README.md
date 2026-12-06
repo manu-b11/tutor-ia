@@ -60,39 +60,16 @@ Se introduce en <https://tutor-ia-oxwe.onrender.com/app/docente.html>. El panel 
 Para que los revisores del paper puedan probar la demo sin pedir un código, aquí quedan códigos de demostración junto al token docente. Cada código se cambia por un token de 12 horas y se introduce en <https://tutor-ia-oxwe.onrender.com/app/>.
 
 ```text
-jm5oerfb8h.KLWAo_7D95v8HNcG6TSX
-hd7886g9mt.4n5iHe4TdgfWkX7UNBQQ
-d9k49vc7bk.Wo9CO9QIOEWUpqBPd3fT
-dhshnc9trq.b2E_QXb6knEJfL7emlTt
-utuqqedkri.zILFDXLnAzPxnC10-Lh6
-898cccm67o.aAo-ONsv3Wm6T0glu3jo
-4zbhz6s3qm.6KT8vJUjXpj8_5twGMMG
-vvrw2mdim5.gkudUq2QAhig0EAMMRKK
-womb6fqu2p.VNJNueoPdg_B-xsMZLOb
-xapb8zrzey.D7p7xCINwfYp_ThazwVC
-jnd4hixiqi.V2vqasLcGXPkxEVIxeZ3
-nr2rkgxerv.zdA9fgmGRTBv0vA6r844
-kgogs6e8tj.URYbwwVebyrZ7F5a9V63
-ghds43q6s2.AckpZY3vbW5lL28Yi74o
-ohcz38cqeb.GfSIiB-Zwaj63OeTrL_4
-t9eokb72i9.5vK_O0Hf0w3lol8eGE2W
-iux69fd2oz.O20rB-P3oWDF6pVWI8z3
-yb8898oq3v.1GjJo4tS-PwBFqCpvYzN
-fwezapt844.204ZCEx31UpCqFupxy1M
-jreaqn6zjp.qrUVSWx96ddfa9EQ9MOf
-sfizzsa3wr.ytq9wfZFgrds1wqRH5_B
-fyfhi9pmmn.YIEjYMjErUnjekuNYeEF
-ogr8uopbhp.7DYLRszsZyIgF9AL5F6x
-p3sdnq9kwj.MruC9WhojMmu2sSvjjMy
-bb3c73puqp.V_hT9opWlZXuSr7B1Bau
-jdu5r73zc9.KZzSUx_Yf5F3hZrFRQ7D
-x997qys6nb.518SKVjUJPKjp18PZcmx
-d37ci6dwd2.vIZQ5VJFVa-sTlk2pX8B
-fqkifvmxc7.dSlF1sQFuSgsWKFmkbrq
-eceiguouu9.rkZo3cK7LxVYU7YQZtMb
+mg43yaytuc.KENa8ksMVTTRlc0URl5F
+4kkwkvf88k.OSVUq4oLynTOrHhujDFr
+mouxm7dp84.aAXjrTZE0ALp5XT6E0d6
+r58btvqohj.WPCQMjv1r7bsBZKe_QKP
+s8r2a4y7x9.OidwtxvlsLEP7770y7VR
 ```
 
-Estos códigos son públicos a propósito y solo sirven para la demo. No los uses en un curso real: para estudiantes reales, rota `TUTORIA_AUTH_SECRET`, genera códigos nuevos y repártelos en privado.
+Estos 5 códigos son públicos a propósito y solo sirven para la demo y la revisión. No los uses en un curso real: para estudiantes reales, genera códigos nuevos y repártelos en privado.
+
+El secreto de autenticación se rotó al publicar esta lista, así que los códigos anteriores ya no son válidos. Los códigos se renuevan cuando termina el proceso de revisión (rotación de `TUTORIA_AUTH_SECRET`).
 
 ---
 
